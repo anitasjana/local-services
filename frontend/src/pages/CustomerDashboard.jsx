@@ -8,7 +8,7 @@ function CustomerDashboard() {
   const navigate = useNavigate();
 
   // Logged-in customer information
-  const [user, setUser] = useState(() => {
+  const [user] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem("nearlink_user") || "{}");
     } catch {
@@ -21,6 +21,10 @@ function CustomerDashboard() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
 
+  const [serviceRequests, setServiceRequests] = useState([]);
+  const [loadingServiceRequests, setLoadingServiceRequests] = useState(true);
+  const [serviceRequestError, setServiceRequestError] = useState("");
+
   // Fetch customer bookings
   useEffect(() => {
     const fetchBookings = async () => {
@@ -29,6 +33,7 @@ function CustomerDashboard() {
         const data = response.data.bookings || response.data;
 
         setBookings(Array.isArray(data) ? data : []);
+        setError("");
       } catch (err) {
         setError(
           err.response?.data?.message || "Unable to load bookings."
@@ -39,6 +44,52 @@ function CustomerDashboard() {
     };
 
     fetchBookings();
+  }, []);
+
+  // Fetch customer's System Service Requests
+  // Refresh every 10 seconds to show provider acceptance automatically.
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchServiceRequests = async (showLoading = false) => {
+      try {
+        if (showLoading && isMounted) {
+          setLoadingServiceRequests(true);
+        }
+
+        const response = await api.get("/service-requests/my");
+        const requests = Array.isArray(response.data)
+          ? response.data
+          : response.data.requests || [];
+
+        if (isMounted) {
+          setServiceRequests(requests);
+          setServiceRequestError("");
+        }
+      } catch (err) {
+        if (isMounted) {
+          setServiceRequestError(
+            err.response?.data?.message ||
+              "Unable to load your service requests."
+          );
+        }
+      } finally {
+        if (isMounted && showLoading) {
+          setLoadingServiceRequests(false);
+        }
+      }
+    };
+
+    fetchServiceRequests(true);
+
+    const intervalId = setInterval(() => {
+      fetchServiceRequests(false);
+    }, 10000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
   }, []);
 
   // Active bookings
@@ -55,6 +106,38 @@ function CustomerDashboard() {
     () => bookings.filter((booking) => booking.status === "completed"),
     [bookings]
   );
+
+  const activeServiceRequests = useMemo(
+    () =>
+      serviceRequests.filter((request) =>
+        [
+          "pending",
+          "reviewing",
+          "assigned",
+          "accepted",
+          "on_the_way",
+        ].includes(request.status)
+      ),
+    [serviceRequests]
+  );
+
+  const completedServiceRequests = useMemo(
+    () =>
+      serviceRequests.filter(
+        (request) => request.status === "completed"
+      ),
+    [serviceRequests]
+  );
+
+  const totalActiveCount =
+    activeBookings.length + activeServiceRequests.length;
+
+  const totalCompletedCount =
+    completedBookings.length + completedServiceRequests.length;
+
+  const totalRequestCount =
+    bookings.length + serviceRequests.length;
+
 
   // Filter bookings
   const visibleBookings = useMemo(() => {
@@ -92,6 +175,36 @@ function CustomerDashboard() {
     };
 
     return labels[status] || status || "Unknown";
+  };
+
+  // System Service Request status labels for customer
+
+const getServiceRequestStatus = (request) => {
+  const labels = {
+    pending: "Finding a provider",
+    reviewing: "Finding a provider",
+    assigned: "Provider assigned - Waiting for response",
+    accepted: "Provider accepted",
+    on_the_way: "Provider on the way",
+    completed: "Completed",
+    cancelled: "Cancelled",
+  };
+
+  return labels[request.status] || "Unknown";
+};
+
+
+  // Provider name for accepted System Service Request
+  const getAssignedProviderName = (request) => {
+    if (request.status === "cancelled") {
+      return "—";
+    }
+
+    const providerName =
+      request.assignedProvider?.user?.name ||
+      request.assignedProvider?.name;
+
+    return providerName || "Finding a provider";
   };
 
   // Payment method labels
@@ -172,6 +285,7 @@ function CustomerDashboard() {
           <a className="active" href="#my-bookings">My bookings</a>
           <a href="#active-bookings">Active bookings</a>
           <a href="#completed-bookings">Completed bookings</a>
+          <a href="#system-service-requests">My service requests</a>
           <a href="#payment-history">Payment history</a>
           <a href="#my-reviews">My reviews</a>
           <a href="#saved-providers">Saved providers</a>
@@ -207,18 +321,18 @@ function CustomerDashboard() {
           {/* Stats */}
           <div className="stat-grid">
             <div className="stat-card">
-              <span>Active bookings</span>
-              <h2>{activeBookings.length}</h2>
+              <span>Active bookings & requests</span>
+              <h2>{totalActiveCount}</h2>
             </div>
 
             <div className="stat-card">
-              <span>Completed bookings</span>
-              <h2>{completedBookings.length}</h2>
+              <span>Completed bookings & requests</span>
+              <h2>{totalCompletedCount}</h2>
             </div>
 
             <div className="stat-card">
-              <span>Total bookings</span>
-              <h2>{bookings.length}</h2>
+              <span>Total bookings & requests</span>
+              <h2>{totalRequestCount}</h2>
             </div>
           </div>
 
@@ -329,6 +443,84 @@ function CustomerDashboard() {
                     <Link to="/categories">Find services</Link>
                   </p>
                 )}
+              </div>
+            )}
+          </div>
+
+          {/* System service requests */}
+          <div className="dash-card" id="system-service-requests">
+            <div className="provider-heading">
+              <h2>My Service Requests</h2>
+
+              <Link to="/request-service" className="orange-btn">
+                Request a service
+              </Link>
+            </div>
+
+            {loadingServiceRequests ? (
+              <p className="empty-state">
+                Loading your service requests...
+              </p>
+            ) : serviceRequestError ? (
+              <p className="dashboard-error">
+                {serviceRequestError}
+              </p>
+            ) : serviceRequests.length === 0 ? (
+              <p className="empty-state">
+                You have not submitted any system service requests yet.
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Request ID</th>
+                      <th>Service</th>
+                      <th>Preferred date</th>
+                      <th>Provider</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {serviceRequests.map((request) => (
+                      <tr key={request._id}>
+                        <td>
+                          {request._id.slice(-6).toUpperCase()}
+                        </td>
+
+                        <td>
+                          <strong>{request.category}</strong>
+                          <small>{request.description}</small>
+                        </td>
+
+                        <td>
+                          {request.scheduledDate
+                            ? new Date(request.scheduledDate).toLocaleString("en-IN")
+                            : "—"}
+                        </td>
+
+                        <td>
+                          {getAssignedProviderName(request)}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`status-pill ${
+                              request.status === "accepted"
+                                ? ""
+                                : request.status === "cancelled"
+                                ? ""
+                                : "warning"
+                            }`}
+                          >
+                            {getServiceRequestStatus(request)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

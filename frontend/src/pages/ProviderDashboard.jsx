@@ -7,7 +7,6 @@ import api from "../services/api";
 export default function ProviderDashboard() {
   const navigate = useNavigate();
 
-  // Logged-in provider information
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem("nearlink_user") || "{}");
@@ -17,11 +16,13 @@ export default function ProviderDashboard() {
   });
 
   const [bookings, setBookings] = useState([]);
+  const [serviceRequests, setServiceRequests] = useState([]);
+  const [serviceRequestLoading, setServiceRequestLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
 
-  // Fetch provider bookings
+  // Fetch normal bookings
   useEffect(() => {
     const fetchBookings = async () => {
       try {
@@ -41,31 +42,94 @@ export default function ProviderDashboard() {
     fetchBookings();
   }, []);
 
-  // Pending bookings
+  // Fetch system-matched service requests
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchAssignedRequests = async () => {
+      try {
+        const response = await api.get("/service-requests/provider/my");
+
+        if (isMounted) {
+          setServiceRequests(response.data.requests || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(
+            err.response?.data?.message ||
+              "Unable to load assigned service requests."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setServiceRequestLoading(false);
+        }
+      }
+    };
+
+    fetchAssignedRequests();
+
+    const interval = setInterval(fetchAssignedRequests, 10000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Normal booking lists
   const pendingBookings = useMemo(
     () => bookings.filter((b) => b.status === "pending"),
     [bookings]
   );
 
-  // Accepted bookings
   const acceptedBookings = useMemo(
     () => bookings.filter((b) => b.status === "accepted"),
     [bookings]
   );
 
-  // Completed bookings
   const completedBookings = useMemo(
     () => bookings.filter((b) => b.status === "completed"),
     [bookings]
   );
 
-  // Total completed booking value
+  // System service request lists
+  const newServiceRequests = useMemo(
+    () => serviceRequests.filter((r) => r.status === "assigned"),
+    [serviceRequests]
+  );
+
+  const acceptedServiceRequests = useMemo(
+    () =>
+      serviceRequests.filter((r) =>
+        ["accepted", "on_the_way"].includes(r.status)
+      ),
+    [serviceRequests]
+  );
+
+  const completedServiceRequests = useMemo(
+    () => serviceRequests.filter((r) => r.status === "completed"),
+    [serviceRequests]
+  );
+
+  // Combined dashboard counts
+  const totalNewRequests =
+    pendingBookings.length + newServiceRequests.length;
+
+  const totalAcceptedJobs =
+    acceptedBookings.length + acceptedServiceRequests.length;
+
+  const totalCompletedJobs =
+    completedBookings.length + completedServiceRequests.length;
+
+  // Earnings are calculated only from normal bookings.
+  // System Service Requests do not currently have a price field.
   const earnings = completedBookings.reduce(
     (total, booking) => total + (Number(booking.price) || 0),
     0
   );
 
-  // Update booking status
+  // Update normal booking status
   const updateBookingStatus = async (bookingId, status) => {
     setError("");
     setUpdatingId(bookingId);
@@ -93,6 +157,41 @@ export default function ProviderDashboard() {
     }
   };
 
+  // Update system service request progress
+  const updateServiceRequestStatus = async (requestId, status) => {
+    setError("");
+    setUpdatingId(requestId);
+
+    try {
+      const response = await api.patch(
+        `/service-requests/${requestId}/status`,
+        { status }
+      );
+
+      const updatedRequest = response.data.request;
+
+      if (!updatedRequest) {
+        throw new Error("Updated request was not returned by the server.");
+      }
+
+      setServiceRequests((previous) =>
+        previous.map((request) =>
+          request._id === requestId
+            ? { ...request, ...updatedRequest }
+            : request
+        )
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to update service request."
+      );
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
   // Logout
   const handleLogout = () => {
     sessionStorage.removeItem("nearlink_token");
@@ -112,7 +211,7 @@ export default function ProviderDashboard() {
     booking.service?.title ||
     "Service";
 
-  // Format date
+  // Date formatting
   const formatDate = (date) => {
     if (!date) return "Date not specified";
 
@@ -124,9 +223,33 @@ export default function ProviderDashboard() {
 
   // Payment method
   const getPaymentName = (method) =>
-    ({ cash: "Cash", online: "Online", escrow: "Escrow" }[method] ||
+    ({
+      cash: "Cash",
+      online: "Online",
+      escrow: "Escrow",
+    }[method] ||
       method ||
       "Not specified");
+
+  // System request status label
+  const getRequestStatus = (status) => {
+    const labels = {
+      assigned: "Waiting for your response",
+      accepted: "Accepted",
+      on_the_way: "On the way",
+      completed: "Completed",
+      cancelled: "Cancelled",
+    };
+
+    return labels[status] || status;
+  };
+
+  const getStatusClass = (status) => {
+    if (status === "completed") return "status-pill";
+    if (status === "on_the_way") return "status-pill warning";
+    if (status === "accepted") return "status-pill warning";
+    return "status-pill warning";
+  };
 
   return (
     <div className="dash-page">
@@ -143,7 +266,6 @@ export default function ProviderDashboard() {
           <Link to="/categories">Find services</Link>
           <Link to="/provider-dashboard">Provider</Link>
 
-          {/* Provider profile image or initial */}
           {user.profileImage ? (
             <img
               src={`http://localhost:5000${user.profileImage}`}
@@ -173,6 +295,7 @@ export default function ProviderDashboard() {
           <a href="#accepted">Accepted jobs</a>
           <a href="#earnings">Earnings</a>
           <a href="#completed">Completed jobs</a>
+          <a href="#system-requests">Assigned Service Requests</a>
 
           <Link to="/chat">Messages</Link>
           <Link to="/provider-profile">Edit profile</Link>
@@ -208,22 +331,113 @@ export default function ProviderDashboard() {
 
           {error && <p className="dashboard-error">{error}</p>}
 
-          {/* Stats */}
+          {/* Combined Stats */}
           <div className="stat-grid">
             <div className="stat-card">
               <span>New requests</span>
-              <h2>{pendingBookings.length}</h2>
+              <h2>{totalNewRequests}</h2>
             </div>
 
             <div className="stat-card">
-              <span>Accepted</span>
-              <h2>{acceptedBookings.length}</h2>
+              <span>Accepted / In progress</span>
+              <h2>{totalAcceptedJobs}</h2>
             </div>
 
             <div className="stat-card">
-              <span>Completed</span>
-              <h2>{completedBookings.length}</h2>
+              <span>Completed jobs</span>
+              <h2>{totalCompletedJobs}</h2>
             </div>
+          </div>
+
+          {/* System Matching Requests */}
+          <div className="dash-card" id="system-requests">
+            <h3>Assigned Service Requests</h3>
+
+            {serviceRequestLoading && (
+              <p className="empty-state">Loading assigned requests...</p>
+            )}
+
+            {!serviceRequestLoading && serviceRequests.length === 0 && (
+              <p className="empty-state">
+                No assigned service requests.
+              </p>
+            )}
+
+            {serviceRequests.map((request) => (
+              <div className="request-row" key={request._id}>
+                <div>
+                  <strong>{request.category}</strong>
+
+                  <p>
+                    {request.customer?.name || "Customer"} ·{" "}
+                    {formatDate(request.scheduledDate)}
+                  </p>
+
+                  <p>{request.address}</p>
+
+                  <p>
+                    Payment: {getPaymentName(request.paymentMethod)}
+                  </p>
+
+                  <p>{request.description}</p>
+
+                  <span className={getStatusClass(request.status)}>
+                    {getRequestStatus(request.status)}
+                  </span>
+                </div>
+
+                <div className="action-row">
+                  {request.status === "assigned" && (
+                    <Link
+                      to={`/provider/job-request/${request._id}`}
+                      className="primary-btn"
+                    >
+                      View Request
+                    </Link>
+                  )}
+
+                  {request.status === "accepted" && (
+                    <button
+                      className="primary-btn"
+                      disabled={updatingId === request._id}
+                      onClick={() =>
+                        updateServiceRequestStatus(
+                          request._id,
+                          "on_the_way"
+                        )
+                      }
+                    >
+                      {updatingId === request._id
+                        ? "Updating..."
+                        : "Mark as On the Way"}
+                    </button>
+                  )}
+
+                  {request.status === "on_the_way" && (
+                    <button
+                      className="primary-btn"
+                      disabled={updatingId === request._id}
+                      onClick={() =>
+                        updateServiceRequestStatus(
+                          request._id,
+                          "completed"
+                        )
+                      }
+                    >
+                      {updatingId === request._id
+                        ? "Updating..."
+                        : "Mark Completed"}
+                    </button>
+                  )}
+
+                  {request.status === "completed" && (
+                    <span className="status-pill">
+                      Job Completed
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Earnings */}
@@ -237,7 +451,7 @@ export default function ProviderDashboard() {
             </p>
           </div>
 
-          {/* Pending requests */}
+          {/* Normal Pending Bookings */}
           <div className="dash-card" id="requests">
             <h3>New booking requests</h3>
 
@@ -290,13 +504,16 @@ export default function ProviderDashboard() {
             ))}
           </div>
 
-          {/* Accepted jobs */}
+          {/* Normal Accepted Jobs */}
           <div className="dash-card" id="accepted">
             <h3>Accepted jobs</h3>
 
-            {acceptedBookings.length === 0 && !loading && (
-              <p className="empty-state">No accepted jobs.</p>
-            )}
+            {acceptedBookings.length === 0 &&
+              acceptedServiceRequests.length === 0 &&
+              !loading &&
+              !serviceRequestLoading && (
+                <p className="empty-state">No accepted jobs.</p>
+              )}
 
             {acceptedBookings.map((booking) => (
               <div className="request-row" key={booking._id}>
@@ -337,15 +554,71 @@ export default function ProviderDashboard() {
                 </div>
               </div>
             ))}
+
+            {acceptedServiceRequests.map((request) => (
+              <div className="request-row" key={request._id}>
+                <div>
+                  <strong>{request.category}</strong>
+
+                  <p>
+                    {request.customer?.name || "Customer"} ·{" "}
+                    {formatDate(request.scheduledDate)}
+                  </p>
+
+                  <span className={getStatusClass(request.status)}>
+                    {getRequestStatus(request.status)}
+                  </span>
+                </div>
+
+                <div className="action-row">
+                  {request.status === "accepted" && (
+                    <button
+                      className="primary-btn"
+                      disabled={updatingId === request._id}
+                      onClick={() =>
+                        updateServiceRequestStatus(
+                          request._id,
+                          "on_the_way"
+                        )
+                      }
+                    >
+                      {updatingId === request._id
+                        ? "Updating..."
+                        : "Mark as On the Way"}
+                    </button>
+                  )}
+
+                  {request.status === "on_the_way" && (
+                    <button
+                      className="primary-btn"
+                      disabled={updatingId === request._id}
+                      onClick={() =>
+                        updateServiceRequestStatus(
+                          request._id,
+                          "completed"
+                        )
+                      }
+                    >
+                      {updatingId === request._id
+                        ? "Updating..."
+                        : "Mark Completed"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
 
-          {/* Completed jobs */}
+          {/* Completed Jobs History */}
           <div className="dash-card" id="completed">
             <h3>Completed jobs</h3>
 
-            {completedBookings.length === 0 && !loading && (
-              <p className="empty-state">No completed jobs yet.</p>
-            )}
+            {completedBookings.length === 0 &&
+              completedServiceRequests.length === 0 &&
+              !loading &&
+              !serviceRequestLoading && (
+                <p className="empty-state">No completed jobs yet.</p>
+              )}
 
             {completedBookings.map((booking) => (
               <div className="request-row" key={booking._id}>
@@ -356,6 +629,23 @@ export default function ProviderDashboard() {
                     {getCustomerName(booking)} ·{" "}
                     {formatDate(booking.scheduledDate)}
                   </p>
+                </div>
+
+                <span className="status-pill">Completed</span>
+              </div>
+            ))}
+
+            {completedServiceRequests.map((request) => (
+              <div className="request-row" key={request._id}>
+                <div>
+                  <strong>{request.category}</strong>
+
+                  <p>
+                    {request.customer?.name || "Customer"} ·{" "}
+                    {formatDate(request.scheduledDate)}
+                  </p>
+
+                  <p>{request.address}</p>
                 </div>
 
                 <span className="status-pill">Completed</span>

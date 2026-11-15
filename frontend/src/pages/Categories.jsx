@@ -1,24 +1,23 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 
 function Categories() {
+  const navigate = useNavigate();
+
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [requestMode, setRequestMode] = useState("choose");
 
-  // Fetch all active service categories
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         const response = await api.get("/services");
 
-        setCategories(
-          response.data.services || response.data
-        );
-
+        setCategories(response.data.services || response.data);
       } catch (err) {
         setError(
           err.response?.data?.message ||
@@ -32,7 +31,6 @@ function Categories() {
     fetchCategories();
   }, []);
 
-  // Filter categories while typing
   const filteredCategories = categories.filter((category) => {
     const searchTerm = search.trim().toLowerCase();
 
@@ -43,6 +41,10 @@ function Categories() {
       .toLowerCase()
       .includes(searchTerm);
   });
+
+  const handleSystemMatching = () => {
+    navigate("/request-service");
+  };
 
   return (
     <div className="service-page">
@@ -78,7 +80,72 @@ function Categories() {
 
         <p>Find the right service for your needs.</p>
 
-        {/* Category Search */}
+        {/* SERVICE REQUEST OPTIONS */}
+
+        <div className="service-mode-section">
+          <h2>How would you like to find a provider?</h2>
+
+          <div className="service-mode-grid">
+
+            <button
+              type="button"
+              className={`service-mode-card ${
+                requestMode === "matching" ? "selected" : ""
+              }`}
+              onClick={() => setRequestMode("matching")}
+            >
+              <span className="service-mode-icon">⚡</span>
+
+              <span className="service-mode-content">
+                <strong>System Matching</strong>
+                <small>
+                  Tell us what you need. Nearlink will find an
+                  available provider for you.
+                </small>
+              </span>
+
+              <span className="service-mode-radio">
+                {requestMode === "matching" ? "●" : "○"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`service-mode-card ${
+                requestMode === "choose" ? "selected" : ""
+              }`}
+              onClick={() => setRequestMode("choose")}
+            >
+              <span className="service-mode-icon">👥</span>
+
+              <span className="service-mode-content">
+                <strong>Choose Provider</strong>
+                <small>
+                  Browse provider profiles, compare ratings
+                  and choose someone yourself.
+                </small>
+              </span>
+
+              <span className="service-mode-radio">
+                {requestMode === "choose" ? "●" : "○"}
+              </span>
+            </button>
+
+          </div>
+
+          {requestMode === "matching" && (
+            <button
+              type="button"
+              className="service-mode-continue"
+              onClick={handleSystemMatching}
+            >
+              Continue with System Matching
+            </button>
+          )}
+        </div>
+
+        {/* CATEGORY SEARCH */}
+
         <form
           className="category-search"
           onSubmit={(e) => e.preventDefault()}
@@ -90,19 +157,13 @@ function Categories() {
             onChange={(e) => setSearch(e.target.value)}
           />
 
-          <button type="submit">
-            Search
-          </button>
+          <button type="submit">Search</button>
         </form>
 
-        {loading && (
-          <p>Loading categories...</p>
-        )}
+        {loading && <p>Loading categories...</p>}
 
         {error && (
-          <p className="no-providers">
-            {error}
-          </p>
+          <p className="no-providers">{error}</p>
         )}
 
         {!loading && !error && (
@@ -147,9 +208,7 @@ function Categories() {
 function ServiceFooter() {
   return (
     <footer className="service-footer">
-      <strong>
-        Nearlink · Trusted local services
-      </strong>
+      <strong>Nearlink · Trusted local services</strong>
 
       <span>
         About · Contact · Privacy Policy · Terms

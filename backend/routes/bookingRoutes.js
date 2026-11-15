@@ -8,6 +8,11 @@ const {
   getAdminBookingStats,
 } = require("../controllers/bookingController");
 
+const {
+  createServiceRequest,
+  getAdminServiceRequests
+} = require("../controllers/serviceRequestController");
+
 const protect = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
 
@@ -39,4 +44,18 @@ router.patch(
   updateBookingStatus
 );
 
+// System Matching service requests
+router.post(
+  "/system-requests",
+  protect,
+  authorizeRoles("customer"),
+  createServiceRequest
+);
+
+router.get(
+  "/admin/system-requests",
+  protect,
+  authorizeRoles("admin"),
+  getAdminServiceRequests
+);
 module.exports = router;

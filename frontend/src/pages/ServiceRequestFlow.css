@@ -1,0 +1,1038 @@
+
+:root {
+  --nl-primary: #117c72;
+  --nl-primary-dark: #0c625a;
+  --nl-text: #173438;
+  --nl-muted: #71817f;
+  --nl-border: #e2eae8;
+  --nl-bg: #f5f8f7;
+}
+
+.nl-flow-page {
+  min-height: 100vh;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font-family: inherit;
+}
+
+.nl-flow-nav {
+  min-height: 76px;
+  padding: 0 7%;
+  background: #fff;
+  border-bottom: 1px solid var(--nl-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nl-flow-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--nl-text);
+  font-size: 23px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.nl-logo-mark {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  background: var(--nl-primary);
+  color: #fff;
+  border-radius: 10px;
+}
+
+.nl-back-link {
+  color: var(--nl-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nl-flow-container {
+  width: min(1100px, 90%);
+  margin: 48px auto 70px;
+}
+
+.nl-flow-intro {
+  margin-bottom: 28px;
+}
+
+.nl-eyebrow {
+  color: var(--nl-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.nl-flow-intro h1,
+.nl-provider-heading h1 {
+  margin: 10px 0;
+  font-size: clamp(27px, 4vw, 36px);
+  letter-spacing: -1px;
+}
+
+.nl-flow-intro p,
+.nl-provider-heading p {
+  color: var(--nl-muted);
+  line-height: 1.7;
+  max-width: 620px;
+}
+
+.nl-flow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.nl-flow-card,
+.nl-flow-aside,
+.nl-status-card,
+.nl-job-card,
+.nl-arrival-card {
+  background: #fff;
+  border: 1px solid var(--nl-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(23, 52, 56, 0.04);
+}
+
+.nl-flow-card {
+  padding: 30px;
+}
+
+.nl-flow-card h2 {
+  margin: 0 0 7px;
+  font-size: 21px;
+}
+
+.nl-form-subtitle {
+  margin: 0 0 25px;
+  color: var(--nl-muted);
+  font-size: 13px;
+}
+
+.nl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.nl-field > span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nl-field input,
+.nl-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce5e2;
+  border-radius: 9px;
+  padding: 13px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--nl-text);
+  background: #fff;
+  outline: none;
+}
+
+.nl-field input:focus,
+.nl-field textarea:focus {
+  border-color: var(--nl-primary);
+  box-shadow: 0 0 0 3px rgba(17, 124, 114, 0.09);
+}
+
+.nl-field textarea {
+  resize: vertical;
+}
+
+.nl-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.nl-primary-btn {
+  width: 100%;
+  min-height: 49px;
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 18px;
+  background: var(--nl-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.nl-primary-btn:hover {
+  background: var(--nl-primary-dark);
+}
+
+.nl-form-note,
+.nl-preview-note {
+  margin: 13px 0 0;
+  color: var(--nl-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.nl-form-error {
+  color: #c0392b;
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+
+.nl-flow-aside {
+  padding: 25px;
+}
+
+.nl-aside-icon {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  background: #e9f6f3;
+  color: var(--nl-primary);
+  border-radius: 12px;
+  font-size: 25px;
+}
+
+.nl-flow-aside h3 {
+  margin: 18px 0 8px;
+  font-size: 19px;
+}
+
+.nl-flow-aside > p {
+  color: var(--nl-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.nl-aside-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 22px;
+}
+
+.nl-aside-step > span {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9f6f3;
+  color: var(--nl-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.nl-aside-step div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nl-aside-step strong {
+  font-size: 13px;
+}
+
+.nl-aside-step small {
+  color: var(--nl-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* MATCHING STATUS */
+
+.nl-status-container {
+  width: min(650px, 90%);
+  margin: 55px auto;
+}
+
+.nl-status-card {
+  padding: 38px;
+  text-align: center;
+}
+
+.nl-search-animation {
+  position: relative;
+  width: 115px;
+  height: 115px;
+  margin: 0 auto 25px;
+  display: grid;
+  place-items: center;
+}
+
+.nl-search-ring {
+  width: 82px;
+  height: 82px;
+  border: 2px solid #b8e1d9;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef9f6;
+  color: var(--nl-primary);
+  animation: nl-pulse 2s infinite;
+}
+
+.nl-search-ring span {
+  font-size: 43px;
+}
+
+.nl-search-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--nl-primary);
+  border-radius: 50%;
+}
+
+.dot-one {
+  top: 10px;
+  right: 23px;
+}
+
+.dot-two {
+  bottom: 13px;
+  left: 13px;
+}
+
+.dot-three {
+  right: 5px;
+  bottom: 28px;
+}
+
+@keyframes nl-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(17, 124, 114, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 13px rgba(17, 124, 114, 0);
+  }
+}
+
+.nl-status-card h1,
+.nl-arrival-card h1 {
+  margin: 12px 0;
+  font-size: clamp(25px, 4vw, 32px);
+  letter-spacing: -0.8px;
+}
+
+.nl-status-card > p,
+.nl-arrival-card > p {
+  color: var(--nl-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.nl-status-progress {
+  margin: 18px 0;
+}
+
+.nl-progress-line {
+  height: 5px;
+  background: #e9efed;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.nl-progress-line span {
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: var(--nl-primary);
+  border-radius: 10px;
+}
+
+.nl-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.nl-progress-labels span {
+  color: #98a5a2;
+  font-size: 10px;
+}
+
+.nl-progress-labels .active {
+  color: var(--nl-primary);
+  font-weight: 800;
+}
+
+.nl-request-summary {
+  padding: 18px;
+  margin: 6px 0;
+  background: #f7faf9;
+  border: 1px solid var(--nl-border);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  text-align: left;
+}
+
+.nl-request-summary div,
+.nl-arrival-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nl-request-summary span,
+.nl-arrival-details span {
+  color: var(--nl-muted);
+  font-size: 11px;
+}
+
+.nl-request-summary strong,
+.nl-arrival-details strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.nl-info-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px;
+  margin: 20px 0;
+  background: #f0f7fb;
+  border-radius: 9px;
+  color: #526e7a;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.nl-info-message > span {
+  font-weight: 800;
+}
+
+.nl-secondary-btn {
+  display: block;
+  padding: 14px;
+  border: 1px solid var(--nl-border);
+  border-radius: 9px;
+  color: var(--nl-text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nl-preview-link {
+  display: block;
+  margin: 20px auto;
+  border: 0;
+  background: transparent;
+  color: var(--nl-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* PROVIDER JOB REQUEST */
+
+.nl-provider-request {
+  width: min(760px, 90%);
+  margin: 45px auto 70px;
+}
+
+.nl-provider-heading {
+  margin-bottom: 25px;
+}
+
+.nl-job-card {
+  padding: 28px;
+}
+
+.nl-job-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--nl-border);
+}
+
+.nl-job-category {
+  color: var(--nl-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.nl-job-top h2 {
+  margin: 8px 0 0;
+  font-size: 25px;
+}
+
+.nl-new-badge {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #fff5df;
+  color: #9a6810;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nl-job-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--nl-border);
+}
+
+.nl-job-info-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nl-job-info-grid span,
+.nl-job-section h3 {
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+
+.nl-job-info-grid strong {
+  font-size: 14px;
+}
+
+.nl-job-section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--nl-border);
+}
+
+.nl-job-section h3 {
+  margin: 0 0 9px;
+  color: var(--nl-text);
+  font-size: 14px;
+}
+
+.nl-job-section p {
+  margin: 0;
+  color: var(--nl-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.nl-location-placeholder {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: 8px;
+  background: #f5f8f7;
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+
+.nl-location-placeholder span {
+  color: var(--nl-primary);
+  margin-right: 7px;
+}
+
+.nl-job-price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 0;
+}
+
+.nl-job-price div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nl-job-price span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nl-job-price small {
+  color: var(--nl-muted);
+  font-size: 11px;
+}
+
+.nl-job-price > strong {
+  color: #9a6810;
+  font-size: 13px;
+}
+
+.nl-job-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.nl-reject-btn {
+  border: 1px solid #e4caca;
+  border-radius: 9px;
+  background: #fff;
+  color: #a33d3d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* PROVIDER ON THE WAY */
+
+.nl-arrival-container {
+  width: min(650px, 90%);
+  margin: 45px auto 70px;
+}
+
+.nl-arrival-card {
+  padding: 32px;
+  text-align: center;
+}
+
+.nl-confirm-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 20px;
+  background: #e8f7ef;
+  color: #159653;
+  border-radius: 50%;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.nl-map-placeholder {
+  position: relative;
+  height: 220px;
+  margin: 25px 0;
+  overflow: hidden;
+  border: 1px solid var(--nl-border);
+  border-radius: 12px;
+  background: #eaf1ed;
+}
+
+.nl-map-grid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: #edf3ef;
+  background-image:
+    linear-gradient(35deg, transparent 46%, #fff 47%, #fff 51%, transparent 52%),
+    linear-gradient(115deg, transparent 43%, #fff 44%, #fff 48%, transparent 49%);
+  background-size: 150px 130px;
+}
+
+.nl-map-road {
+  position: absolute;
+  display: block;
+  background: #fff;
+  border: 1px solid #dce7e0;
+}
+
+.road-one {
+  width: 130%;
+  height: 15px;
+  top: 45%;
+  left: -10%;
+  transform: rotate(-13deg);
+}
+
+.road-two {
+  width: 15px;
+  height: 140%;
+  left: 35%;
+  top: -20%;
+  transform: rotate(18deg);
+}
+
+.road-three {
+  width: 15px;
+  height: 140%;
+  right: 23%;
+  top: -20%;
+  transform: rotate(18deg);
+}
+
+.nl-map-pin {
+  position: absolute;
+  z-index: 2;
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0,0,0,.12);
+}
+
+.customer-pin {
+  right: 23%;
+  bottom: 24%;
+  background: #e8a13a;
+  color: #fff;
+}
+
+.provider-pin {
+  left: 23%;
+  top: 24%;
+  background: var(--nl-primary);
+  color: #fff;
+}
+
+.nl-map-route {
+  position: absolute;
+  top: 43%;
+  left: 31%;
+  width: 39%;
+  border-top: 3px dashed var(--nl-primary);
+  transform: rotate(28deg);
+}
+
+.nl-map-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 9px;
+  background: rgba(255,255,255,.88);
+  color: var(--nl-muted);
+  font-size: 10px;
+}
+
+.nl-provider-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--nl-border);
+  text-align: left;
+}
+
+.nl-provider-avatar {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #e6f2ef;
+  color: var(--nl-primary);
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.nl-provider-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.nl-provider-details strong {
+  font-size: 13px;
+}
+
+.nl-provider-details span {
+  color: var(--nl-muted);
+  font-size: 11px;
+}
+
+.nl-provider-details .nl-provider-rating {
+  color: #ad781c;
+}
+
+.nl-verified {
+  color: #168b57;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nl-arrival-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 20px 0;
+  text-align: left;
+}
+
+.nl-arrival-status {
+  color: #168b57;
+}
+
+.nl-button-link {
+  box-sizing: border-box;
+  margin-top: 18px;
+}
+
+
+/* CURRENT LOCATION */
+
+.nl-current-location {
+  margin-top: -5px;
+  margin-bottom: 22px;
+}
+
+.nl-location-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid var(--nl-primary);
+  border-radius: 8px;
+  background: #f0faf8;
+  color: var(--nl-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nl-location-btn:hover {
+  background: #e2f4f0;
+}
+
+.nl-location-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.nl-location-btn span {
+  font-size: 19px;
+}
+
+.nl-current-location > small {
+  display: block;
+  margin-top: 9px;
+  color: var(--nl-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.nl-location-success {
+  color: #168b57;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0 0;
+}
+
+/* PAYMENT OPTIONS */
+
+.nl-payment-section {
+  margin: 8px 0 23px;
+}
+
+.nl-payment-section h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.nl-payment-section > p {
+  margin: 0 0 15px;
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+
+.nl-payment-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.nl-payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 15px 12px;
+  border: 1px solid var(--nl-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nl-payment-option.selected {
+  border: 1.5px solid var(--nl-primary);
+  background: #f0faf8;
+}
+
+.nl-payment-option input {
+  margin-top: 4px;
+  accent-color: var(--nl-primary);
+}
+
+.nl-payment-icon {
+  font-size: 22px;
+}
+
+.nl-payment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nl-payment-text strong {
+  font-size: 12px;
+}
+
+.nl-payment-text small {
+  color: var(--nl-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.nl-payment-note {
+  display: block;
+  margin-top: 12px;
+  color: var(--nl-muted);
+  font-size: 11px;
+}
+
+/* Cancellation information card */
+.nl-cancellation-card {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: #e7f4f1;
+  border-radius: 12px;
+  padding: 9px 20px;
+  margin: 24px 0 20px;
+}
+
+.nl-cancellation-label {
+  display: block;
+  color: #28776e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  margin-bottom: 7px;
+}
+
+.nl-cancellation-card h2 {
+  color: #07564f;
+  font-size: 21px;
+  font-weight: 700;
+  margin: 0 0 7px;
+}
+
+.nl-cancellation-card p {
+  color: #526b67;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Cancel Request button */
+.nl-cancel-request-btn {
+  width: 100%;
+  padding: 14px 18px;
+  margin-top: 16px;
+  border: 1px solid #d9534f;
+  border-radius: 9px;
+  background: #fff;
+  color: #d9534f;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.nl-cancel-request-btn:hover:not(:disabled) {
+  background: #d9534f;
+  color: #fff;
+}
+
+.nl-cancel-request-btn:disabled {
+  background: #f1f1f1;
+  color: #999;
+  border-color: #d5d5d5;
+  cursor: not-allowed;
+}
+/* RESPONSIVE */
+
+@media (max-width: 520px) {
+  .nl-payment-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (max-width: 760px) {
+  .nl-flow-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-flow-aside {
+    order: 2;
+  }
+
+  .nl-flow-container {
+    margin-top: 30px;
+  }
+}
+
+@media (max-width: 520px) {
+  .nl-flow-nav {
+    min-height: 65px;
+    padding: 0 5%;
+  }
+
+  .nl-flow-logo {
+    font-size: 19px;
+  }
+
+  .nl-flow-card,
+  .nl-status-card,
+  .nl-job-card,
+  .nl-arrival-card {
+    padding: 20px;
+  }
+
+  .nl-field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .nl-request-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-progress-labels span {
+    font-size: 9px;
+  }
+
+  .nl-job-info-grid {
+    gap: 17px;
+  }
+
+  .nl-job-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-arrival-details {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-verified {
+    display: none;
+  }
+}

@@ -867,3 +867,128 @@
     gap: 10px;
   }
 }
+
+
+/* System Service Requests */
+
+.admin-system-requests {
+  margin-top: 30px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.admin-system-requests-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.admin-system-requests-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #202536;
+}
+
+.admin-system-requests-header p {
+  margin: 0;
+  color: #777f90;
+  font-size: 13px;
+}
+
+.admin-request-count {
+  background: #eef2ff;
+  color: #3949ab;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-request-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-request-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+.admin-request-table th,
+.admin-request-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #edf0f4;
+  text-align: left;
+  vertical-align: top;
+  font-size: 13px;
+}
+
+.admin-request-table th {
+  color: #727b8c;
+  font-weight: 600;
+  background: #f8f9fc;
+}
+
+.admin-request-table td {
+  color: #41495a;
+}
+
+.admin-request-table td strong,
+.admin-request-table td small {
+  display: block;
+}
+
+.admin-request-table td small {
+  margin-top: 5px;
+  color: #8991a0;
+  line-height: 1.5;
+  max-width: 220px;
+}
+
+.admin-request-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #fff4df;
+  color: #a56808;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.admin-request-status.reviewing {
+  background: #eaf2ff;
+  color: #2862b5;
+}
+
+.admin-request-status.assigned {
+  background: #e6f7ed;
+  color: #21834b;
+}
+
+.admin-request-status.cancelled {
+  background: #ffeaea;
+  color: #bd3838;
+}
+
+.admin-request-message {
+  padding: 24px;
+  text-align: center;
+  color: #858c9a;
+  font-size: 14px;
+}
+
+.admin-request-error {
+  padding: 14px;
+  color: #bd3838;
+  background: #fff0f0;
+  border-radius: 8px;
+  font-size: 14px;
+}

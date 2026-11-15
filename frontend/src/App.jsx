@@ -14,6 +14,10 @@ import Chat from "./pages/Chat";
 import WriteReview from "./pages/WriteReview";
 import ProviderOnboarding from "./pages/ProviderOnboarding";
 import AddService from "./pages/AddService";
+import RequestService from "./pages/RequestService";
+import MatchingStatus from "./pages/MatchingStatus";
+import ProviderJobRequest from "./pages/ProviderJobRequest";
+import ProviderOnTheWay from "./pages/ProviderOnTheWay";
 
 function App() {
   return (
@@ -33,6 +37,10 @@ function App() {
         <Route path="/write-review" element={<WriteReview />} />
         <Route path="/provider-onboarding" element={<ProviderOnboarding />} />
         <Route path="/admin/add-service" element={<AddService />} />
+        <Route path="/request-service" element={<RequestService />} />
+        <Route path="/matching-status/:id" element={<MatchingStatus />} />
+        <Route path="/provider/job-request/:id" element={<ProviderJobRequest />} />
+        <Route path="/provider/on-the-way/" element={<ProviderOnTheWay />} />
       </Routes>
     </BrowserRouter>
   );

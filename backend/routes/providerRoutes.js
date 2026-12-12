@@ -9,6 +9,8 @@ const {
   getPendingProviders,
   updateProviderApproval,
   getAdminStats,
+  getMyProviderProfile,
+  updateMyPayoutUpi,
 } = require("../controllers/providerController");
 
 const protect = require("../middleware/authMiddleware");
@@ -28,6 +30,10 @@ router.patch(
   authorizeRoles("admin"),
   updateProviderApproval
 );
+
+// Provider self-service payment settings (must be before /:id)
+router.get("/me/profile", protect, authorizeRoles("provider"), getMyProviderProfile);
+router.patch("/me/payout-upi", protect, authorizeRoles("provider"), updateMyPayoutUpi);
 
 // Public provider routes
 router.get("/", getProviders);

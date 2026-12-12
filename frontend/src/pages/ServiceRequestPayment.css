@@ -1,0 +1,707 @@
+
+/* =====================================
+   SERVICE REQUEST PAYMENT PAGE
+===================================== */
+
+.bill-page {
+  min-height: 100vh;
+  background: #f3f7f5;
+  color: #17231f;
+  font-family: inherit;
+}
+
+.bill-navbar {
+  height: 65px;
+  padding: 0 40px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e9e5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bill-logo {
+  color: #087d73;
+  font-size: 20px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.bill-header-user {
+  color: #52645b;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+/* MAIN */
+
+.bill-main {
+  padding: 30px 40px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.bill-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  margin-bottom: 22px;
+}
+
+.bill-request-id {
+  display: block;
+  color: #087d73;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  margin-bottom: 7px;
+}
+
+.bill-heading h1 {
+  font-size: 30px;
+  font-weight: 750;
+  margin: 0;
+  color: #17231f;
+}
+
+/* STEPS */
+
+.bill-steps {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.bill-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #25342e;
+}
+
+.step-circle {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background: #e2e9e5;
+  color: #50635a;
+  font-size: 13px;
+}
+
+.bill-step.completed .step-circle {
+  background: #e2e9e5;
+  color: #52645b;
+}
+
+.bill-step.active .step-circle {
+  background: #087d73;
+  color: white;
+}
+
+/* LAYOUT */
+
+.bill-layout {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.bill-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* PROVIDER */
+
+.bill-provider-card {
+  min-height: 118px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #dce7e1;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.bill-provider-photo {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #e6f2ef;
+  color: #075d55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.bill-provider-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bill-provider-info h2 {
+  font-size: 17px;
+  font-weight: 750;
+  margin: 0 0 4px;
+  color: #17231f;
+}
+
+.bill-provider-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6c63;
+}
+
+/* SERVICE INFO */
+
+.bill-service-card {
+  flex: 1;
+  min-height: 400px;
+  padding: 25px 24px;
+  background: #ffffff;
+  border: 1px solid #dce7e1;
+  border-radius: 17px;
+}
+
+.bill-info-group {
+  margin-bottom: 22px;
+}
+
+.bill-info-group:last-child {
+  margin-bottom: 0;
+}
+
+.bill-info-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #5c6d64;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.bill-info-group p {
+  margin: 0;
+  color: #24322c;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+/* RIGHT CARD */
+
+.bill-details-card {
+  min-height: 650px;
+  padding: 28px 24px;
+  background: #ffffff;
+  border: 1px solid #dce7e1;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+}
+
+.bill-details-card > h2 {
+  font-size: 21px;
+  margin: 0 0 25px;
+}
+
+/* BILL BREAKDOWN */
+
+.bill-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  color: #596a61;
+  font-size: 14px;
+}
+
+.bill-row span:last-child {
+  color: #25332d;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bill-extra-description {
+  color: #66766e;
+  font-size: 12px;
+  margin: 4px 0 12px;
+}
+
+.bill-subtotal-row {
+  border-top: 1px solid #e5ece8;
+  padding-top: 17px;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #52645b;
+}
+
+.bill-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 19px 0;
+  margin-top: 8px;
+  border-bottom: 1px solid #e5ece8;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.bill-total-row span:last-child {
+  font-size: 24px;
+  color: #17231f;
+}
+
+/* PAYMENT METHOD */
+
+.bill-payment-section {
+  margin-top: 22px;
+}
+
+.bill-pay-label {
+  display: block;
+  color: #607169;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.bill-payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bill-payment-option {
+  border: 1px solid #dce7e1;
+  border-radius: 12px;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.bill-payment-option.selected {
+  border-color: #087d73;
+  background: #f0f8f5;
+}
+
+.bill-payment-option input {
+  accent-color: #087d73;
+}
+
+.bill-payment-note {
+  color: #61716a;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+
+/* BUTTON AREA */
+
+.bill-action-area {
+  margin-top: auto;
+  padding-top: 25px;
+}
+
+.bill-pay-button {
+  width: 100%;
+  min-height: 57px;
+  background: #087d73;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.bill-pay-button:hover {
+  background: #066b63;
+}
+
+.bill-pay-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bill-back-link {
+  display: block;
+  text-align: center;
+  color: #61716a;
+  font-size: 13px;
+  text-decoration: none;
+  margin-top: 17px;
+}
+
+.bill-back-link:hover {
+  color: #087d73;
+}
+
+.bill-alternative-button {
+  width: 100%;
+  min-height: 57px;
+  background: #ffffff;
+  border: 1px solid #aabbb2;
+  border-radius: 12px;
+  color: #1c2924;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.bill-alternative-button:hover {
+  background: #f1f8f5;
+}
+
+.bill-paid-box {
+  width: 100%;
+  padding: 17px;
+  border-radius: 12px;
+  background: #e6f3ee;
+  color: #087d73;
+  font-weight: 650;
+  text-align: center;
+}
+
+.bill-not-ready {
+  background: #f3f7f5;
+  padding: 16px;
+  border-radius: 12px;
+  color: #61716a;
+  font-size: 14px;
+}
+
+/* =====================================
+   CASH DESIGN
+===================================== */
+
+.bill-cash-card,
+.bill-processing-card {
+  padding: 28px 24px;
+}
+
+.bill-cash-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.bill-eyebrow {
+  display: block;
+  color: #61716a;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.bill-big-amount {
+  margin: 12px 0 0;
+  font-size: 44px;
+  font-weight: 750;
+  line-height: 1.1;
+  color: #17231f;
+}
+
+.bill-cash-badge {
+  padding: 11px 16px;
+  border-radius: 30px;
+  background: #fff0df;
+  color: #8a4700;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.bill-warning-box {
+  margin-top: 24px;
+  padding: 17px 18px;
+  border-radius: 15px;
+  background: #fff0df;
+  color: #71410c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.bill-next-heading {
+  margin: 22px 0 15px;
+  color: #61716a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bill-next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.bill-next-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bill-number {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e6f2ef;
+  color: #075d55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.bill-next-step p {
+  margin: 0;
+  font-size: 14px;
+  color: #28352f;
+  line-height: 1.5;
+}
+
+.bill-bottom-note {
+  margin: 13px 0 0;
+  color: #61716a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================
+   ONLINE PROCESSING DESIGN
+===================================== */
+
+.bill-online-badge {
+  padding: 11px 16px;
+  border-radius: 30px;
+  background: #e6f3f0;
+  color: #075c54;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.bill-progress-panel {
+  margin-top: 24px;
+  padding: 25px 20px;
+  border-radius: 15px;
+  background: #f3f7f5;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.bill-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.bill-progress-step strong {
+  display: block;
+  color: #5c6c64;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.bill-progress-step p {
+  margin: 4px 0 0;
+  color: #61716a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bill-progress-step.current strong,
+.bill-progress-step.done strong {
+  color: #26332e;
+}
+
+.bill-progress-circle {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border: 2px solid #92a59b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #92a59b;
+  font-size: 14px;
+}
+
+.bill-progress-circle.filled {
+  background: #0b8177;
+  border-color: #0b8177;
+  color: white;
+  font-size: 9px;
+}
+
+.bill-progress-step.current .bill-progress-circle {
+  border: 4px solid #0b8177;
+  color: transparent;
+}
+
+.bill-processing-warning {
+  margin-top: 20px;
+}
+
+.bill-processing-note {
+  margin-top: 22px;
+  color: #61716a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.bill-processing-button {
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: 12px;
+  background: #e2e8e4;
+  color: #65746d;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: not-allowed;
+  margin-bottom: 12px;
+}
+
+/* ERROR */
+
+.bill-error {
+  margin-top: 18px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #fff0ee;
+  color: #b42318;
+  font-size: 14px;
+}
+
+/* LOADING */
+
+.bill-loading {
+  padding: 60px 30px;
+  text-align: center;
+  color: #52645b;
+}
+
+.bill-loading a {
+  display: inline-block;
+  margin-top: 15px;
+  color: #087d73;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 1100px) {
+  .bill-heading-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bill-layout {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+
+  .bill-steps {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 850px) {
+  .bill-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .bill-service-card {
+    min-height: auto;
+  }
+
+  .bill-details-card {
+    min-height: 550px;
+  }
+
+  .bill-main {
+    padding: 25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .bill-navbar {
+    padding: 0 18px;
+  }
+
+  .bill-main {
+    padding: 20px 14px;
+  }
+
+  .bill-heading h1 {
+    font-size: 24px;
+  }
+
+  .bill-steps {
+    gap: 13px;
+  }
+
+  .bill-step {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .bill-provider-card {
+    padding: 18px;
+  }
+
+  .bill-service-card,
+  .bill-details-card {
+    padding: 20px;
+  }
+
+  .bill-cash-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bill-big-amount {
+    font-size: 36px;
+  }
+
+  .bill-cash-badge,
+  .bill-online-badge {
+    white-space: normal;
+  }
+
+  .bill-progress-panel {
+    padding: 18px 15px;
+  }
+
+  .bill-row {
+    font-size: 13px;
+  }
+
+  .bill-total-row span:last-child {
+    font-size: 21px;
+  }
+}

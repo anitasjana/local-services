@@ -3383,3 +3383,158 @@
   }
 
 }
+
+
+/* homepage */
+
+/* Provider card image */
+.nl-provider-image {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  background: #f1f5f5;
+}
+
+.nl-provider-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.nl-provider-card:hover .nl-provider-image img {
+  transform: scale(1.04);
+}
+
+.nl-provider-image span {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Provider cards */
+.nl-provider-card {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nl-provider-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
+}
+
+.nl-provider-card > h3 {
+  padding: 16px 16px 6px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.nl-provider-rating {
+  padding: 8px 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.nl-provider-bottom {
+  padding: 14px 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.nl-provider-bottom a {
+  text-decoration: none;
+  background: #0f766e;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nl-provider-bottom a:hover {
+  background: #115e59;
+}
+
+.nl-provider-bottom strong {
+  color: #17332e;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .nl-provider-image {
+    height: 190px;
+  }
+}
+/* Smaller Provider Cards */
+.nl-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.nl-provider-card {
+  border-radius: 12px;
+}
+
+.nl-provider-image {
+  height: 160px;
+}
+
+.nl-provider-card > h3 {
+  font-size: 16px;
+  padding: 12px 12px 4px;
+}
+
+.nl-provider-rating {
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+.nl-provider-bottom {
+  padding: 10px 12px 14px;
+}
+
+.nl-provider-bottom strong {
+  font-size: 13px;
+}
+
+.nl-provider-bottom a {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .nl-provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .nl-provider-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-provider-image {
+    height: 180px;
+  }
+}

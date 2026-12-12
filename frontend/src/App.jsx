@@ -18,6 +18,11 @@ import RequestService from "./pages/RequestService";
 import MatchingStatus from "./pages/MatchingStatus";
 import ProviderJobRequest from "./pages/ProviderJobRequest";
 import ProviderOnTheWay from "./pages/ProviderOnTheWay";
+import ServiceRequestPayment from "./pages/ServiceRequestPayment.jsx";
+import ProviderBillDetails from "./pages/ProviderBillDetails";
+import ProviderCommissionPayment from "./pages/ProviderCommissionPayment";
+
+
 
 function App() {
   return (
@@ -41,6 +46,9 @@ function App() {
         <Route path="/matching-status/:id" element={<MatchingStatus />} />
         <Route path="/provider/job-request/:id" element={<ProviderJobRequest />} />
         <Route path="/provider/on-the-way/" element={<ProviderOnTheWay />} />
+        <Route path="/service-request-payment/:id" element={<ServiceRequestPayment />}/>
+        <Route path="/provider/request/:id/bill" element={<ProviderBillDetails />} />
+        <Route path="/provider/request/:id/commission-payment" element={<ProviderCommissionPayment />}/>
       </Routes>
     </BrowserRouter>
   );

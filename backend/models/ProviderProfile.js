@@ -29,10 +29,8 @@
         required: true,
         min: 0,
       },
-      bio: {
-        type: String,
-        default: "",
-      },
+      bio: { type: String, default: "" },
+      payoutUpiId: { type: String, default: "", trim: true },
       isAvailable: {
         type: Boolean,
         default: true,

@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -11,12 +12,22 @@ const {
   respondToServiceRequest,
   updateServiceRequestStatus,
   getMyServiceRequests,
+  startJourney,
+  addJourneyLocation,
+  arriveAtLocation,
+  startServiceWork,
+  completeServiceWork,
+  selectCashPayment,
+  confirmCashReceived,
+  submitPlatformCommission,
+  verifyPlatformCommission,
 } = require("../controllers/serviceRequestController");
 
 const protect = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
 
-// Customer routes
+// ================= CUSTOMER =================
+
 router.post(
   "/",
   protect,
@@ -24,19 +35,27 @@ router.post(
   createServiceRequest
 );
 
-// Admin routes
-router.get(
-  "/admin",
-  protect,
-  authorizeRoles("admin"),
-  getAdminServiceRequests
-);
-
 router.get(
   "/my",
   protect,
   authorizeRoles("customer"),
   getMyServiceRequests
+);
+
+router.patch(
+  "/:id/payment/cash-select",
+  protect,
+  authorizeRoles("customer"),
+  selectCashPayment
+);
+
+// ================= ADMIN =================
+
+router.get(
+  "/admin",
+  protect,
+  authorizeRoles("admin"),
+  getAdminServiceRequests
 );
 
 router.get(
@@ -53,14 +72,78 @@ router.patch(
   assignProvider
 );
 
-// Provider routes
-// Keep this route before /:id
+// ================= PROVIDER =================
+
 router.get(
   "/provider/my",
   protect,
   authorizeRoles("provider"),
   getProviderServiceRequests
 );
+
+router.patch(
+  "/:id/payment/cash-confirm",
+  protect,
+  authorizeRoles("provider"),
+  confirmCashReceived
+);
+
+router.patch(
+  "/:id/payment/commission-submit",
+  protect,
+  authorizeRoles("provider"),
+  submitPlatformCommission
+);
+
+// ================= ADMIN PAYMENT VERIFICATION =================
+
+router.patch(
+  "/:id/payment/commission-verify",
+  protect,
+  authorizeRoles("admin"),
+  verifyPlatformCommission
+);
+
+// ================= JOURNEY =================
+
+router.patch(
+  "/:id/journey/start",
+  protect,
+  authorizeRoles("provider"),
+  startJourney
+);
+
+router.patch(
+  "/:id/journey/location",
+  protect,
+  authorizeRoles("provider"),
+  addJourneyLocation
+);
+
+router.patch(
+  "/:id/journey/arrive",
+  protect,
+  authorizeRoles("provider"),
+  arriveAtLocation
+);
+
+// ================= SERVICE =================
+
+router.patch(
+  "/:id/service/start",
+  protect,
+  authorizeRoles("provider"),
+  startServiceWork
+);
+
+router.patch(
+  "/:id/service/complete",
+  protect,
+  authorizeRoles("provider"),
+  completeServiceWork
+);
+
+// ================= EXISTING PROVIDER REQUESTS =================
 
 router.get(
   "/:id",

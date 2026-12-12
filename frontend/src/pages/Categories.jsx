@@ -3,6 +3,83 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 
+const CATEGORY_IMAGES = {
+  plumber:
+    "https://ik.imagekit.io/swzbgzjq4/plumber.jpg",
+
+  electrician:
+    "https://ik.imagekit.io/swzbgzjq4/electrician.jpg",
+
+  carpenter:
+    "https://ik.imagekit.io/swzbgzjq4/carpenter.jpg",
+
+  cleaning:
+    "https://ik.imagekit.io/swzbgzjq4/cleaning.jpg",
+  mason:
+     "https://ik.imagekit.io/swzbgzjq4/mason.jpg",
+};
+
+function getCategoryImage(category) {
+  const text = [
+    category.name || "",
+    category.slug || "",
+    category.description || "",
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  // Plumbing
+  if (
+    text.includes("plumb") ||
+    text.includes("pipe") ||
+    text.includes("tap") ||
+    text.includes("water")
+  ) {
+    return CATEGORY_IMAGES.plumber;
+  }
+
+  // Electrical
+  if (
+    text.includes("electric") ||
+    text.includes("electrical") ||
+    text.includes("wiring") ||
+    text.includes("light") ||
+    text.includes("fan")
+  ) {
+    return CATEGORY_IMAGES.electrician;
+  }
+
+  // Carpentry and furniture
+  if (
+    text.includes("carpent") ||
+    text.includes("furniture") ||
+    text.includes("wood") ||
+    text.includes("door") ||
+    text.includes("repair") ||
+    text.includes("maintenance") ||
+    text.includes("painting") ||
+    text.includes("paint") ||
+    text.includes("home repair") ||
+    text.includes("appliance")
+  ) {
+    return CATEGORY_IMAGES.carpenter;
+  }
+
+  // Cleaning and household services
+  if (
+    text.includes("clean") ||
+    text.includes("housekeeping") ||
+    text.includes("wash") ||
+    text.includes("maid") ||
+    text.includes("home")
+  ) {
+    return CATEGORY_IMAGES.cleaning;
+  }
+
+  // Default fallback
+  return CATEGORY_IMAGES.cleaning;
+}
+
 function Categories() {
   const navigate = useNavigate();
 
@@ -17,11 +94,14 @@ function Categories() {
       try {
         const response = await api.get("/services");
 
-        setCategories(response.data.services || response.data);
+        const data =
+          response.data.services || response.data;
+
+        setCategories(Array.isArray(data) ? data : []);
       } catch (err) {
         setError(
           err.response?.data?.message ||
-          "Unable to load categories."
+            "Unable to load categories."
         );
       } finally {
         setLoading(false);
@@ -31,17 +111,21 @@ function Categories() {
     fetchCategories();
   }, []);
 
-  const filteredCategories = categories.filter((category) => {
-    const searchTerm = search.trim().toLowerCase();
+  // Search categories
+  const filteredCategories = categories.filter(
+    (category) => {
+      const searchTerm = search.trim().toLowerCase();
 
-    const categoryName = category.name || "";
-    const description = category.description || "";
+      const categoryName = category.name || "";
+      const description = category.description || "";
 
-    return `${categoryName} ${description}`
-      .toLowerCase()
-      .includes(searchTerm);
-  });
+      return `${categoryName} ${description}`
+        .toLowerCase()
+        .includes(searchTerm);
+    }
+  );
 
+  // System matching
   const handleSystemMatching = () => {
     navigate("/request-service");
   };
@@ -49,6 +133,7 @@ function Categories() {
   return (
     <div className="service-page">
 
+      {/* Navbar */}
       <header className="service-nav">
         <Link to="/" className="service-logo">
           <span />
@@ -57,82 +142,118 @@ function Categories() {
 
         <nav>
           <Link to="/">Home</Link>
-          <Link to="/providers">Find services</Link>
-          <Link to="/signup">Become a provider</Link>
+
+          <Link to="/providers">
+            Find services
+          </Link>
+
+          <Link to="/signup">
+            Become a provider
+          </Link>
+
           <Link to="/login" className="nav-login">
             Log in
           </Link>
+
           <Link to="/signup" className="nav-signup">
             Sign up
           </Link>
         </nav>
       </header>
 
+      {/* Main Content */}
       <main className="service-container">
 
+        {/* Breadcrumb */}
         <p className="service-breadcrumb">
           <Link to="/">Home</Link> › All categories
         </p>
 
+        {/* Heading */}
         <h1 className="service-heading">
           All service categories
         </h1>
 
-        <p>Find the right service for your needs.</p>
+        <p>
+          Find the right service for your needs.
+        </p>
 
-        {/* SERVICE REQUEST OPTIONS */}
+        {/* Service Request Options */}
+        <section className="service-mode-section">
 
-        <div className="service-mode-section">
-          <h2>How would you like to find a provider?</h2>
+          <h2>
+            How would you like to find a provider?
+          </h2>
 
           <div className="service-mode-grid">
 
+            {/* System Matching */}
             <button
               type="button"
               className={`service-mode-card ${
-                requestMode === "matching" ? "selected" : ""
+                requestMode === "matching"
+                  ? "selected"
+                  : ""
               }`}
-              onClick={() => setRequestMode("matching")}
+              onClick={() =>
+                setRequestMode("matching")
+              }
             >
-              <span className="service-mode-icon">⚡</span>
+              <span className="service-mode-icon">
+                ⚡
+              </span>
 
               <span className="service-mode-content">
                 <strong>System Matching</strong>
+
                 <small>
-                  Tell us what you need. Nearlink will find an
-                  available provider for you.
+                  Tell us what you need. Nearlink will
+                  find an available provider for you.
                 </small>
               </span>
 
               <span className="service-mode-radio">
-                {requestMode === "matching" ? "●" : "○"}
+                {requestMode === "matching"
+                  ? "●"
+                  : "○"}
               </span>
             </button>
 
+            {/* Choose Provider */}
             <button
               type="button"
               className={`service-mode-card ${
-                requestMode === "choose" ? "selected" : ""
+                requestMode === "choose"
+                  ? "selected"
+                  : ""
               }`}
-              onClick={() => setRequestMode("choose")}
+              onClick={() =>
+                setRequestMode("choose")
+              }
             >
-              <span className="service-mode-icon">👥</span>
+              <span className="service-mode-icon">
+                👥
+              </span>
 
               <span className="service-mode-content">
                 <strong>Choose Provider</strong>
+
                 <small>
-                  Browse provider profiles, compare ratings
-                  and choose someone yourself.
+                  Browse provider profiles, compare
+                  ratings and choose someone yourself.
                 </small>
               </span>
 
               <span className="service-mode-radio">
-                {requestMode === "choose" ? "●" : "○"}
+                {requestMode === "choose"
+                  ? "●"
+                  : "○"}
               </span>
             </button>
 
           </div>
 
+          {/* Continue */}
           {requestMode === "matching" && (
             <button
               type="button"
@@ -142,10 +263,10 @@ function Categories() {
               Continue with System Matching
             </button>
           )}
-        </div>
 
-        {/* CATEGORY SEARCH */}
+        </section>
 
+        {/* Search */}
         <form
           className="category-search"
           onSubmit={(e) => e.preventDefault()}
@@ -154,18 +275,29 @@ function Categories() {
             type="text"
             placeholder="Search services (e.g. Cleaning, Plumbing)"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) =>
+              setSearch(e.target.value)
+            }
           />
 
-          <button type="submit">Search</button>
+          <button type="submit">
+            Search
+          </button>
         </form>
 
-        {loading && <p>Loading categories...</p>}
-
-        {error && (
-          <p className="no-providers">{error}</p>
+        {/* Loading */}
+        {loading && (
+          <p>Loading categories...</p>
         )}
 
+        {/* Error */}
+        {error && (
+          <p className="no-providers">
+            {error}
+          </p>
+        )}
+
+        {/* Category Cards */}
         {!loading && !error && (
           <div className="category-grid">
 
@@ -177,21 +309,41 @@ function Categories() {
                 className="category-card"
                 key={category._id}
               >
+
+                {/* Category Image */}
                 <div className="category-image">
-                  {category.icon || category.name}
+                  <img
+                    src={getCategoryImage(category)}
+                    alt={category.name}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.src =
+                        CATEGORY_IMAGES.cleaning;
+                    }}
+                  />
                 </div>
 
+                {/* Category Name */}
                 <h3>{category.name}</h3>
 
+                {/* Description */}
                 <p>
                   {category.description ||
                     "Explore available providers"}
                 </p>
+
+                <span className="category-card-link">
+                  Explore services →
+                </span>
+
               </Link>
             ))}
 
+            {/* No Results */}
             {filteredCategories.length === 0 && (
-              <p>No matching categories found.</p>
+              <p>
+                No matching categories found.
+              </p>
             )}
 
           </div>
@@ -199,6 +351,7 @@ function Categories() {
 
       </main>
 
+      {/* Footer */}
       <ServiceFooter />
 
     </div>
@@ -208,7 +361,9 @@ function Categories() {
 function ServiceFooter() {
   return (
     <footer className="service-footer">
-      <strong>Nearlink · Trusted local services</strong>
+      <strong>
+        Nearlink · Trusted local services
+      </strong>
 
       <span>
         About · Contact · Privacy Policy · Terms

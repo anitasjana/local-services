@@ -1,0 +1,268 @@
+.service-payment-page {
+  min-height: 100vh;
+  background: #f3f7f5;
+  padding: 32px 20px;
+  color: #17251f;
+}
+
+.payment-container {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.payment-header {
+  margin-bottom: 20px;
+}
+
+.payment-brand {
+  display: block;
+  color: #117c73;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  margin-bottom: 12px;
+}
+
+.payment-header h1 {
+  font-size: 30px;
+  margin: 0 0 8px;
+  color: #17251f;
+}
+
+.payment-header p {
+  color: #63736b;
+  margin: 0;
+  font-size: 14px;
+}
+
+.payment-amount-card {
+  background: #fff;
+  border: 1px solid #dce6e1;
+  border-radius: 17px;
+  padding: 24px;
+  margin-bottom: 18px;
+}
+
+.payment-amount-card > span:first-child {
+  font-size: 12px;
+  font-weight: 600;
+  color: #66766e;
+  letter-spacing: 0.5px;
+}
+
+.payment-amount-card h2 {
+  font-size: 34px;
+  margin: 12px 0 0;
+  color: #17251f;
+}
+
+.payment-paid-label {
+  display: inline-block;
+  color: #117c73;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.payment-details-card {
+  background: #fff;
+  border: 1px solid #dce6e1;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.payment-details-card h3,
+.payment-earning-card h3 {
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+
+.payment-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.payment-detail-row > span:first-child {
+  color: #62736b;
+}
+
+.payment-detail-row > strong,
+.payment-detail-row > span:last-child {
+  text-align: right;
+  color: #17251f;
+}
+
+.payment-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #e2eae6;
+  margin-top: 8px;
+  padding-top: 16px;
+  font-size: 18px;
+}
+
+.payment-total-row strong:last-child {
+  color: #117c73;
+}
+
+.payment-earning-card {
+  background: #e6f3f0;
+  border: 1px solid #c8e3dc;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.payment-earning-card h3 {
+  color: #0c625c;
+}
+
+.payment-earning-card p {
+  color: #516a62;
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.payment-method-section {
+  margin: 22px 0 16px;
+}
+
+.payment-method-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.payment-method-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border: 1px solid #cbd8d2;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 9px;
+  cursor: pointer;
+  transition: border 0.2s, background 0.2s;
+}
+
+.payment-method-option.active {
+  border: 2px solid #117c73;
+  background: #fff;
+}
+
+.payment-method-option input {
+  accent-color: #117c73;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.payment-method-option span {
+  font-size: 14px;
+}
+
+.payment-info-box {
+  background: #e4f2ef;
+  color: #286b63;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 16px 0;
+}
+
+.payment-error {
+  color: #a52b2b;
+  background: #fff0ed;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.payment-success {
+  color: #146b50;
+  background: #e4f5ed;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.payment-pay-button {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #117c73;
+  color: white;
+  padding: 17px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 24px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.payment-pay-button:hover {
+  background: #0c6962;
+}
+
+.payment-pay-button:disabled {
+  background: #9bb9b2;
+  cursor: not-allowed;
+}
+
+.payment-back-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 12px;
+  background: #e5eae7;
+  color: #52645c;
+  font-weight: 600;
+  padding: 16px;
+  margin-top: 16px;
+  transition: 0.2s;
+}
+
+.payment-back-btn:hover {
+  background: #d8e1dc;
+}
+
+@media (max-width: 600px) {
+  .service-payment-page {
+    padding: 24px 16px;
+  }
+
+  .payment-header h1 {
+    font-size: 26px;
+  }
+
+  .payment-amount-card h2 {
+    font-size: 30px;
+  }
+
+  .payment-details-card,
+  .payment-amount-card,
+  .payment-earning-card {
+    padding: 18px;
+  }
+
+  .payment-detail-row {
+    font-size: 13px;
+  }
+
+  .payment-total-row {
+    font-size: 16px;
+  }
+}

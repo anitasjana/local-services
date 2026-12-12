@@ -1,4 +1,9 @@
-import ImageKit, { toFile } from "@imagekit/nodejs";
+// import ImageKit, { toFile } from "@imagekit/nodejs";
+// import "dotenv/config"
+
+const ImageKit = require("@imagekit/nodejs")
+const toFile = require("@imagekit/nodejs")
+require('dotenv').config()
 
 const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
 
@@ -7,10 +12,10 @@ if (!privateKey) {
 }
 
 const imagekit = new ImageKit({
-    privateKey: privateKey
+     privateKey
 });
 
-export async function images(buffer, filename) {
+ async function images(buffer, filename) {
 
     const response = await imagekit.files.upload({
         file: await toFile(buffer, filename),
@@ -22,4 +27,8 @@ export async function images(buffer, filename) {
         url: response.url,
         fileId: response.fileId
     };
+}
+
+module.exports ={
+    images
 }

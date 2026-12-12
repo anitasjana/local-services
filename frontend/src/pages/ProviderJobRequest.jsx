@@ -41,13 +41,16 @@ function ProviderJobRequest() {
         { response: responseType }
       );
 
-      setSuccess(response.data.message);
+      // DEBUG: Full API response after Accept/Reject
+      console.log("ACCEPT RESPONSE:", response.data);
 
       if (responseType === "accepted") {
         setRequest((previous) => ({
           ...previous,
           status: "accepted",
         }));
+
+        setSuccess("Request accepted successfully!");
       } else {
         // Rejection goes back to admin for reassignment.
         navigate("/provider-dashboard", {

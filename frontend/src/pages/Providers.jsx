@@ -5,15 +5,18 @@ import api from "../services/api";
 
 function Providers() {
   const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get("category") || "";
 
-  const [search, setSearch] = useState("");
+  // Read search values from homepage URL
+  const initialCategory = searchParams.get("category") || "";
+  const initialSearch = searchParams.get("search") || "";
+  const initialArea = searchParams.get("area") || "";
+
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(initialCategory);
   const [available, setAvailable] = useState(false);
   const [price, setPrice] = useState("all");
   const [sort, setSort] = useState("price");
-  const [area, setArea] = useState("");
-
+  const [area, setArea] = useState(initialArea);
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

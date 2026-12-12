@@ -8,7 +8,7 @@ const User = require("../models/User");
 // 1. Create provider profile
 const createProviderProfile = async (req, res) => {
   try {
-    const { service, experience, location, price, bio } = req.body;
+    const { service, experience, location, price, bio, payoutUpiId,} = req.body;
 
     if (
       !service ||
@@ -49,6 +49,7 @@ const createProviderProfile = async (req, res) => {
       location,
       price,
       bio,
+      payoutUpiId: String(payoutUpiId || "").trim(),
       approvalStatus: "pending",
     });
 
@@ -288,6 +289,48 @@ const updateProviderApproval = async (req, res) => {
   }
 };
 
+
+// Provider: view and update their own payout UPI ID
+const getMyProviderProfile = async (req, res) => {
+  try {
+    const profile = await ProviderProfile.findOne({ user: req.user._id })
+      .populate("service", "name slug");
+
+    if (!profile) {
+      return res.status(404).json({ message: "Provider profile not found. Complete your provider profile first." });
+    }
+
+    return res.status(200).json({ profile });
+  } catch (error) {
+    console.error("Get own provider profile error:", error);
+    return res.status(500).json({ message: "Unable to load provider payment settings." });
+  }
+};
+
+const updateMyPayoutUpi = async (req, res) => {
+  try {
+    const upiId = String(req.body?.payoutUpiId || "").trim();
+    const validUpi = /^[\w.\-]{2,}@[\w]{2,}$/;
+
+    if (!upiId || !validUpi.test(upiId)) {
+      return res.status(400).json({ message: "Enter a valid UPI ID (for example, name@bank)." });
+    }
+
+    const profile = await ProviderProfile.findOne({ user: req.user._id });
+    if (!profile) {
+      return res.status(404).json({ message: "Provider profile not found. Complete your provider profile first." });
+    }
+
+    profile.payoutUpiId = upiId;
+    await profile.save();
+
+    return res.status(200).json({ message: "UPI ID saved successfully.", profile });
+  } catch (error) {
+    console.error("Update provider payout UPI error:", error);
+    return res.status(500).json({ message: "Unable to save payout UPI ID." });
+  }
+};
+
 // Export all controller functions
 module.exports = {
   createProviderProfile,
@@ -296,4 +339,6 @@ module.exports = {
   getPendingProviders,
   updateProviderApproval,
   getAdminStats,
+  getMyProviderProfile,
+  updateMyPayoutUpi,
 };

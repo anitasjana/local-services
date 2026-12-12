@@ -23,6 +23,7 @@ function ProviderOnboarding() {
     location: "",
     price: "",
     bio: "",
+    payoutUpiId: "",
   });
 
   useEffect(() => {
@@ -291,6 +292,33 @@ function ProviderOnboarding() {
               <p className="onboarding-hint">
                 You can discuss the final price with the customer before
                 confirming a job.
+              </p>
+                        </section>
+
+            {/* 06 - Payment Details */}
+            <section className="onboarding-card">
+              <div className="onboarding-section-title">
+                <span>06</span>
+                <div>
+                  <h2>Payment details</h2>
+                  <p>Enter your UPI ID to receive payments</p>
+                </div>
+              </div>
+
+              <label>
+                Your UPI ID
+                <input
+                  type="text"
+                  name="payoutUpiId"
+                  value={form.payoutUpiId}
+                  onChange={handleChange}
+                  placeholder="example@upi"
+                />
+              </label>
+
+              <p className="onboarding-hint">
+                Your UPI ID will be used by Nearlink to transfer your earnings.
+                Please enter the correct UPI ID.
               </p>
             </section>
 

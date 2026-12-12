@@ -5,7 +5,70 @@ const ServiceRequest = require("../models/ServiceRequest");
 const Service = require("../models/Service");
 const ProviderProfile = require("../models/ProviderProfile");
 
-// CUSTOMER: Create a new service request
+// ================= HELPERS =================
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const getProviderForUser = (userId) =>
+  ProviderProfile.findOne({
+    user: userId,
+    approvalStatus: "approved",
+  });
+
+const populateRequest = async (request) => {
+  await request.populate([
+    { path: "customer", select: "name email phone" },
+    {
+      path: "assignedProvider",
+      populate: [
+        { path: "user", select: "name email phone" },
+        { path: "service", select: "name slug" },
+      ],
+    },
+  ]);
+
+  return request;
+};
+
+const validateCoordinates = (latitude, longitude) =>
+  Number.isFinite(latitude) &&
+  Number.isFinite(longitude) &&
+  latitude >= -90 &&
+  latitude <= 90 &&
+  longitude >= -180 &&
+  longitude <= 180;
+
+const calculateDistanceKm = (pointA, pointB) => {
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+
+  const latDiff = toRadians(pointB.latitude - pointA.latitude);
+  const lngDiff = toRadians(pointB.longitude - pointA.longitude);
+
+  const a =
+    Math.sin(latDiff / 2) ** 2 +
+    Math.cos(toRadians(pointA.latitude)) *
+      Math.cos(toRadians(pointB.latitude)) *
+      Math.sin(lngDiff / 2) ** 2;
+
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+const calculateRouteDistance = (points) => {
+  if (!Array.isArray(points) || points.length < 2) return 0;
+
+  let distance = 0;
+
+  for (let i = 1; i < points.length; i++) {
+    distance += calculateDistanceKm(points[i - 1], points[i]);
+  }
+
+  return distance;
+};
+
+// ================= CUSTOMER =================
+
+// Create service request
 const createServiceRequest = async (req, res) => {
   try {
     const {
@@ -54,6 +117,21 @@ const createServiceRequest = async (req, res) => {
       });
     }
 
+    let savedLocation;
+
+    if (location?.latitude != null && location?.longitude != null) {
+      const latitude = Number(location.latitude);
+      const longitude = Number(location.longitude);
+
+      if (!validateCoordinates(latitude, longitude)) {
+        return res.status(400).json({
+          message: "Invalid location coordinates.",
+        });
+      }
+
+      savedLocation = { latitude, longitude };
+    }
+
     const request = await ServiceRequest.create({
       customer: req.user._id,
       category: category.trim(),
@@ -61,13 +139,7 @@ const createServiceRequest = async (req, res) => {
       address: address.trim(),
       scheduledDate,
       phone: phone.trim(),
-      location:
-        location?.latitude != null && location?.longitude != null
-          ? {
-              latitude: location.latitude,
-              longitude: location.longitude,
-            }
-          : undefined,
+      location: savedLocation,
       paymentMethod: selectedPaymentMethod,
     });
 
@@ -84,8 +156,34 @@ const createServiceRequest = async (req, res) => {
   }
 };
 
+// Customer's own requests
+const getMyServiceRequests = async (req, res) => {
+  try {
+    const requests = await ServiceRequest.find({
+      customer: req.user._id,
+    })
+      .populate({
+        path: "assignedProvider",
+        populate: [
+          { path: "user", select: "name email phone" },
+          { path: "service", select: "name slug" },
+        ],
+      })
+      .sort({ createdAt: -1 });
 
-// ADMIN: View all customer requests
+    return res.status(200).json({ requests });
+  } catch (error) {
+    console.error("Get customer requests error:", error);
+
+    return res.status(500).json({
+      message: "Failed to load your service requests.",
+    });
+  }
+};
+
+// ================= ADMIN =================
+
+// Admin views all requests
 const getAdminServiceRequests = async (req, res) => {
   try {
     const requests = await ServiceRequest.find()
@@ -112,27 +210,26 @@ const getAdminServiceRequests = async (req, res) => {
   }
 };
 
-
-// ADMIN: Find matching approved and available providers
+// Find matching providers
 const findMatchingProviders = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        message: "Invalid request ID.",
-      });
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
     }
 
     const request = await ServiceRequest.findById(id);
 
     if (!request) {
-      return res.status(404).json({
-        message: "Service request not found.",
-      });
+      return res.status(404).json({ message: "Service request not found." });
     }
 
-    if (["accepted", "cancelled"].includes(request.status)) {
+    if (
+      ["accepted", "on_the_way", "completed", "cancelled"].includes(
+        request.status
+      )
+    ) {
       return res.status(400).json({
         message: "This request can no longer be assigned.",
       });
@@ -181,7 +278,6 @@ const findMatchingProviders = async (req, res) => {
       .populate("user", "name email phone")
       .populate("service", "name slug");
 
-    // Location word matching score
     const getLocationMatchScore = (customerAddress, providerLocation) => {
       const customerWords = new Set(
         (customerAddress || "")
@@ -190,32 +286,19 @@ const findMatchingProviders = async (req, res) => {
           .filter((word) => word.length > 2)
       );
 
-      const providerWords = (providerLocation || "")
+      return (providerLocation || "")
         .toLowerCase()
         .split(/[\s,]+/)
         .filter((word) => word.length > 2)
-        .filter((word) => !/^\d+$/.test(word));
-
-      return providerWords.filter((word) =>
-        customerWords.has(word)
-      ).length;
+        .filter((word) => !/^\d+$/.test(word))
+        .filter((word) => customerWords.has(word)).length;
     };
 
-    // Ranking: location match → experience → lower price
     providers.sort((a, b) => {
-      const locationA = getLocationMatchScore(
-        request.address,
-        a.location
-      );
+      const scoreA = getLocationMatchScore(request.address, a.location);
+      const scoreB = getLocationMatchScore(request.address, b.location);
 
-      const locationB = getLocationMatchScore(
-        request.address,
-        b.location
-      );
-
-      if (locationA !== locationB) {
-        return locationB - locationA;
-      }
+      if (scoreA !== scoreB) return scoreB - scoreA;
 
       if (a.experience !== b.experience) {
         return (b.experience || 0) - (a.experience || 0);
@@ -237,17 +320,13 @@ const findMatchingProviders = async (req, res) => {
   }
 };
 
-
-// ADMIN: Assign selected provider
+// Admin assigns provider
 const assignProvider = async (req, res) => {
   try {
     const { id } = req.params;
     const { providerId } = req.body;
 
-    if (
-      !mongoose.Types.ObjectId.isValid(id) ||
-      !mongoose.Types.ObjectId.isValid(providerId)
-    ) {
+    if (!isValidId(id) || !isValidId(providerId)) {
       return res.status(400).json({
         message: "Invalid request or provider ID.",
       });
@@ -261,7 +340,11 @@ const assignProvider = async (req, res) => {
       });
     }
 
-    if (["accepted", "cancelled"].includes(request.status)) {
+    if (
+      ["accepted", "on_the_way", "completed", "cancelled"].includes(
+        request.status
+      )
+    ) {
       return res.status(400).json({
         message: "This request cannot be reassigned.",
       });
@@ -291,7 +374,6 @@ const assignProvider = async (req, res) => {
 
     const normalizedCategory = request.category.trim().toLowerCase();
     const providerServiceName = provider.service?.name?.trim().toLowerCase();
-
     const normalizedSlug = normalizedCategory.replace(/\s+/g, "-");
 
     if (
@@ -313,17 +395,7 @@ const assignProvider = async (req, res) => {
     });
 
     await request.save();
-
-    await request.populate([
-      { path: "customer", select: "name email phone" },
-      {
-        path: "assignedProvider",
-        populate: [
-          { path: "user", select: "name email phone" },
-          { path: "service", select: "name slug" },
-        ],
-      },
-    ]);
+    await populateRequest(request);
 
     return res.status(200).json({
       message: "Provider assigned successfully.",
@@ -338,14 +410,12 @@ const assignProvider = async (req, res) => {
   }
 };
 
+// ================= PROVIDER =================
 
-// PROVIDER: View all requests assigned to logged-in provider
+// Provider's assigned requests
 const getProviderServiceRequests = async (req, res) => {
   try {
-    const provider = await ProviderProfile.findOne({
-      user: req.user._id,
-      approvalStatus: "approved",
-    });
+    const provider = await getProviderForUser(req.user._id);
 
     if (!provider) {
       return res.status(404).json({
@@ -374,7 +444,7 @@ const getProviderServiceRequests = async (req, res) => {
       requests,
     });
   } catch (error) {
-    console.error("Get provider service requests error:", error);
+    console.error("Get provider requests error:", error);
 
     return res.status(500).json({
       message: "Failed to load assigned service requests.",
@@ -382,22 +452,16 @@ const getProviderServiceRequests = async (req, res) => {
   }
 };
 
-
-// PROVIDER: View one job assigned to own profile
+// Provider views one job
 const getProviderServiceRequest = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        message: "Invalid request ID.",
-      });
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
     }
 
-    const provider = await ProviderProfile.findOne({
-      user: req.user._id,
-      approvalStatus: "approved",
-    });
+    const provider = await getProviderForUser(req.user._id);
 
     if (!provider) {
       return res.status(404).json({
@@ -412,10 +476,7 @@ const getProviderServiceRequest = async (req, res) => {
       .populate("customer", "name email phone")
       .populate({
         path: "assignedProvider",
-        populate: {
-          path: "service",
-          select: "name slug",
-        },
+        populate: { path: "service", select: "name slug" },
       });
 
     if (!request) {
@@ -434,17 +495,14 @@ const getProviderServiceRequest = async (req, res) => {
   }
 };
 
-
-// PROVIDER: Accept or reject assigned job
+// Provider accepts/rejects
 const respondToServiceRequest = async (req, res) => {
   try {
     const { id } = req.params;
     const { response, rejectionReason } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        message: "Invalid request ID.",
-      });
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
     }
 
     if (!["accepted", "rejected"].includes(response)) {
@@ -453,10 +511,7 @@ const respondToServiceRequest = async (req, res) => {
       });
     }
 
-    const provider = await ProviderProfile.findOne({
-      user: req.user._id,
-      approvalStatus: "approved",
-    });
+    const provider = await getProviderForUser(req.user._id);
 
     if (!provider) {
       return res.status(404).json({
@@ -480,8 +535,7 @@ const respondToServiceRequest = async (req, res) => {
       .slice()
       .reverse()
       .find(
-        (item) =>
-          item.provider.toString() === provider._id.toString()
+        (item) => item.provider.toString() === provider._id.toString()
       );
 
     if (!attempt || attempt.response !== "pending") {
@@ -495,8 +549,6 @@ const respondToServiceRequest = async (req, res) => {
 
     if (response === "rejected") {
       attempt.rejectionReason = (rejectionReason || "").trim();
-
-      // Return request to admin for reassignment
       request.assignedProvider = null;
       request.status = "reviewing";
     } else {
@@ -504,6 +556,7 @@ const respondToServiceRequest = async (req, res) => {
     }
 
     await request.save();
+    await populateRequest(request);
 
     return res.status(200).json({
       message:
@@ -521,28 +574,18 @@ const respondToServiceRequest = async (req, res) => {
   }
 };
 
-// PROVIDER: Update accepted job progress
-const updateServiceRequestStatus = async (req, res) => {
+// ================= JOURNEY =================
+
+// Provider starts journey
+const startJourney = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        message: "Invalid request ID.",
-      });
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
     }
 
-    if (!["on_the_way", "completed"].includes(status)) {
-      return res.status(400).json({
-        message: "Invalid status update.",
-      });
-    }
-
-    const provider = await ProviderProfile.findOne({
-      user: req.user._id,
-      approvalStatus: "approved",
-    });
+    const provider = await getProviderForUser(req.user._id);
 
     if (!provider) {
       return res.status(404).json({
@@ -561,40 +604,739 @@ const updateServiceRequestStatus = async (req, res) => {
       });
     }
 
-    // Only accepted jobs can move to on_the_way.
-    if (status === "on_the_way" && request.status !== "accepted") {
+    if (request.status !== "accepted") {
       return res.status(400).json({
-        message: "Only accepted jobs can be marked as on the way.",
+        message: "Only accepted jobs can start a journey.",
       });
     }
 
-    // Only on-the-way jobs can be completed.
-    if (status === "completed" && request.status !== "on_the_way") {
+    if (request.journey?.startedAt) {
       return res.status(400).json({
-        message: "Mark the job as on the way before completing it.",
+        message: "Journey has already started.",
       });
     }
 
-    request.status = status;
+    const { latitude, longitude } = req.body;
+
+    if (latitude != null && longitude != null) {
+      const lat = Number(latitude);
+      const lng = Number(longitude);
+
+      if (!validateCoordinates(lat, lng)) {
+        return res.status(400).json({
+          message: "Invalid GPS coordinates.",
+        });
+      }
+
+      request.journey.gpsPoints.push({
+        latitude: lat,
+        longitude: lng,
+        recordedAt: new Date(),
+      });
+    }
+
+    request.status = "on_the_way";
+    request.journey.startedAt = new Date();
+
     await request.save();
-
-    await request.populate([
-      { path: "customer", select: "name email phone" },
-      {
-        path: "assignedProvider",
-        populate: [
-          { path: "user", select: "name email phone" },
-          { path: "service", select: "name slug" },
-        ],
-      },
-    ]);
+    await populateRequest(request);
 
     return res.status(200).json({
-      message:
-        status === "on_the_way"
-          ? "Job marked as on the way."
-          : "Job marked as completed.",
+      message: "Journey started.",
       request,
+    });
+  } catch (error) {
+    console.error("Start journey error:", error);
+
+    return res.status(500).json({
+      message: "Failed to start journey.",
+    });
+  }
+};
+
+// Provider GPS update
+const addJourneyLocation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { latitude, longitude } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
+    }
+
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+
+    if (!validateCoordinates(lat, lng)) {
+      return res.status(400).json({
+        message: "Valid latitude and longitude are required.",
+      });
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (
+      request.status !== "on_the_way" ||
+      !request.journey.startedAt ||
+      request.journey.arrivedAt
+    ) {
+      return res.status(400).json({
+        message: "GPS tracking is not active for this journey.",
+      });
+    }
+
+    request.journey.gpsPoints.push({
+      latitude: lat,
+      longitude: lng,
+      recordedAt: new Date(),
+    });
+
+    request.journey.distanceKm = calculateRouteDistance(
+      request.journey.gpsPoints
+    );
+
+    await request.save();
+
+    return res.status(200).json({
+      message: "Location recorded.",
+      distanceKm: request.journey.distanceKm,
+    });
+  } catch (error) {
+    console.error("Journey location error:", error);
+
+    return res.status(500).json({
+      message: "Failed to record journey location.",
+    });
+  }
+};
+
+// Provider marks arrival
+const arriveAtLocation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { latitude, longitude } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (
+      request.status !== "on_the_way" ||
+      !request.journey.startedAt ||
+      request.journey.arrivedAt
+    ) {
+      return res.status(400).json({
+        message: "Journey must be active before marking arrival.",
+      });
+    }
+
+    if (latitude != null && longitude != null) {
+      const lat = Number(latitude);
+      const lng = Number(longitude);
+
+      if (!validateCoordinates(lat, lng)) {
+        return res.status(400).json({
+          message: "Invalid GPS coordinates.",
+        });
+      }
+
+      request.journey.gpsPoints.push({
+        latitude: lat,
+        longitude: lng,
+        recordedAt: new Date(),
+      });
+    }
+
+    const arrivedAt = new Date();
+
+    request.journey.arrivedAt = arrivedAt;
+
+    request.journey.distanceKm = calculateRouteDistance(
+      request.journey.gpsPoints
+    );
+
+    request.journey.travelDurationMinutes = Math.max(
+      0,
+      Math.round(
+        (arrivedAt - request.journey.startedAt) / 60000
+      )
+    );
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Arrival recorded successfully.",
+      request,
+    });
+  } catch (error) {
+    console.error("Arrival error:", error);
+
+    return res.status(500).json({
+      message: "Failed to record arrival.",
+    });
+  }
+};
+
+// ================= SERVICE WORK =================
+
+// Provider starts work
+const startServiceWork = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (!request.journey?.arrivedAt) {
+      return res.status(400).json({
+        message: "Mark arrival before starting the service.",
+      });
+    }
+
+    if (request.journey.serviceStartedAt) {
+      return res.status(400).json({
+        message: "Service work has already started.",
+      });
+    }
+
+    if (request.status !== "on_the_way") {
+      return res.status(400).json({
+        message: "This service request is not active.",
+      });
+    }
+
+    request.journey.serviceStartedAt = new Date();
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Service work started.",
+      request,
+    });
+  } catch (error) {
+    console.error("Start service error:", error);
+
+    return res.status(500).json({
+      message: "Failed to start service work.",
+    });
+  }
+};
+
+// Provider completes work and bill is calculated
+const completeServiceWork = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const extraCharges = req.body.extraCharges || [];
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ message: "Invalid request ID." });
+    }
+
+    if (!Array.isArray(extraCharges)) {
+      return res.status(400).json({
+        message: "Extra charges must be an array.",
+      });
+    }
+
+    for (const charge of extraCharges) {
+      if (
+        !charge.description?.trim() ||
+        !Number.isFinite(Number(charge.amount)) ||
+        Number(charge.amount) < 0
+      ) {
+        return res.status(400).json({
+          message: "Each extra charge needs a description and valid amount.",
+        });
+      }
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (
+      request.status !== "on_the_way" ||
+      !request.journey.arrivedAt ||
+      !request.journey.serviceStartedAt
+    ) {
+      return res.status(400).json({
+        message: "Arrival and service start must be recorded first.",
+      });
+    }
+
+    if (request.journey.serviceCompletedAt) {
+      return res.status(400).json({
+        message: "Service has already been completed.",
+      });
+    }
+
+    const completedAt = new Date();
+
+    const serviceDurationMinutes = Math.max(
+      0,
+      Math.round(
+        (completedAt - request.journey.serviceStartedAt) / 60000
+      )
+    );
+
+    const basePrice = Math.max(0, Number(provider.price) || 0);
+
+    const travelRatePerKm = Number(
+      request.billing.travelRatePerKm || 0
+    );
+
+    const laborRatePerHour = Number(
+      request.billing.laborRatePerHour || 0
+    );
+
+    const commissionRate = Number(
+      request.billing.commissionRate ?? 0.1
+    );
+
+    const distanceKm = Number(request.journey.distanceKm || 0);
+
+    const travelCharge = Number(
+      (distanceKm * travelRatePerKm).toFixed(2)
+    );
+
+    const laborCharge = Number(
+      ((serviceDurationMinutes / 60) * laborRatePerHour).toFixed(2)
+    );
+
+    const normalizedExtraCharges = extraCharges.map((charge) => ({
+      description: charge.description.trim(),
+      amount: Number(Number(charge.amount).toFixed(2)),
+    }));
+
+    const extraChargesTotal = Number(
+      normalizedExtraCharges
+        .reduce((sum, charge) => sum + charge.amount, 0)
+        .toFixed(2)
+    );
+
+    const subtotal = Number(
+      (
+        basePrice +
+        travelCharge +
+        laborCharge +
+        extraChargesTotal
+      ).toFixed(2)
+    );
+
+    const commissionAmount = Number(
+      (subtotal * commissionRate).toFixed(2)
+    );
+
+    const providerAmount = Number(
+      (subtotal - commissionAmount).toFixed(2)
+    );
+
+    request.journey.serviceCompletedAt = completedAt;
+    request.journey.serviceDurationMinutes = serviceDurationMinutes;
+
+    request.billing.basePrice = basePrice;
+    request.billing.travelRatePerKm = travelRatePerKm;
+    request.billing.laborRatePerHour = laborRatePerHour;
+    request.billing.travelCharge = travelCharge;
+    request.billing.laborCharge = laborCharge;
+    request.billing.extraCharges = normalizedExtraCharges;
+    request.billing.extraChargesTotal = extraChargesTotal;
+    request.billing.subtotal = subtotal;
+    request.billing.totalAmount = subtotal;
+    request.billing.commissionAmount = commissionAmount;
+    request.billing.providerAmount = providerAmount;
+    request.billing.calculatedAt = completedAt;
+    request.billing.billStatus = "pending_customer_confirmation";
+
+    request.status = "completed";
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Service completed. Bill is awaiting customer confirmation.",
+      request,
+      bill: request.billing,
+    });
+  } catch (error) {
+    console.error("Complete service work error:", error);
+
+    return res.status(500).json({
+      message: "Failed to complete service and calculate bill.",
+    });
+  }
+};
+
+// ================= CASH PAYMENT =================
+
+// Customer selects cash after reviewing the bill
+const selectCashPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Invalid service request ID.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      customer: req.user._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "Service request not found.",
+      });
+    }
+
+    if (request.status !== "completed") {
+      return res.status(400).json({
+        message: "Service must be completed before payment.",
+      });
+    }
+
+    if (
+      request.paymentStatus === "paid" ||
+      request.billing.billStatus === "paid"
+    ) {
+      return res.status(400).json({
+        message: "Payment has already been completed.",
+      });
+    }
+
+    if (
+      ![
+        "pending_customer_confirmation",
+        "confirmed",
+      ].includes(request.billing.billStatus)
+    ) {
+      return res.status(400).json({
+        message: "Bill is not ready for cash payment.",
+      });
+    }
+
+    request.paymentMethod = "cash";
+    request.billing.billStatus = "pending_cash_confirmation";
+    request.paymentStatus = "pending";
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Cash payment selected. Waiting for provider confirmation.",
+      request,
+    });
+  } catch (error) {
+    console.error("Select cash payment error:", error);
+
+    return res.status(500).json({
+      message: "Failed to select cash payment.",
+    });
+  }
+};
+
+// Provider confirms customer paid cash
+const confirmCashReceived = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Invalid service request ID.",
+      });
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (request.status !== "completed") {
+      return res.status(400).json({
+        message: "Service is not completed yet.",
+      });
+    }
+
+    if (request.paymentMethod !== "cash") {
+      return res.status(400).json({
+        message: "This request is not a cash payment.",
+      });
+    }
+
+    if (
+      request.billing.billStatus !== "pending_cash_confirmation"
+    ) {
+      return res.status(400).json({
+        message: "Cash confirmation is not pending.",
+      });
+    }
+
+    if (request.paymentStatus === "paid") {
+      return res.status(400).json({
+        message: "Payment has already been confirmed.",
+      });
+    }
+
+    const confirmedAt = new Date();
+
+    request.paymentStatus = "paid";
+    request.billing.billStatus = "paid";
+    request.billing.customerPaidAt = confirmedAt;
+    request.billing.cashConfirmedAt = confirmedAt;
+
+    // Provider already received the full amount directly.
+    // No admin payout is required for cash transactions.
+    request.providerPayoutStatus = "not_due";
+
+    // Provider still owes the platform commission.
+    request.platformCommissionStatus = "pending";
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Cash received successfully confirmed.",
+      request,
+    });
+  } catch (error) {
+    console.error("Confirm cash received error:", error);
+
+    return res.status(500).json({
+      message: "Failed to confirm cash received.",
+    });
+  }
+};
+
+// Provider submits platform commission remittance
+const submitPlatformCommission = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reference } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Invalid service request ID.",
+      });
+    }
+
+    if (!reference?.trim()) {
+      return res.status(400).json({
+        message: "Payment reference is required.",
+      });
+    }
+
+    const provider = await getProviderForUser(req.user._id);
+
+    if (!provider) {
+      return res.status(404).json({
+        message: "Approved provider profile not found.",
+      });
+    }
+
+    const request = await ServiceRequest.findOne({
+      _id: id,
+      assignedProvider: provider._id,
+    });
+
+    if (!request) {
+      return res.status(404).json({
+        message: "This request is not assigned to you.",
+      });
+    }
+
+    if (request.paymentMethod !== "cash" || request.paymentStatus !== "paid") {
+      return res.status(400).json({
+        message: "Only confirmed cash payments can remit commission.",
+      });
+    }
+
+    if (request.platformCommissionStatus !== "pending") {
+      return res.status(400).json({
+        message:
+          "Commission is not pending or has already been submitted.",
+      });
+    }
+
+    request.platformCommissionStatus = "submitted";
+    request.platformCommissionSubmittedAt = new Date();
+    request.platformCommissionReference = reference.trim();
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Commission payment submitted for admin verification.",
+      request,
+    });
+  } catch (error) {
+    console.error("Submit commission error:", error);
+
+    return res.status(500).json({
+      message: "Failed to submit commission payment.",
+    });
+  }
+};
+
+// Admin verifies provider's commission remittance
+const verifyPlatformCommission = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Invalid service request ID.",
+      });
+    }
+
+    const request = await ServiceRequest.findById(id);
+
+    if (!request) {
+      return res.status(404).json({
+        message: "Service request not found.",
+      });
+    }
+
+    if (request.platformCommissionStatus !== "submitted") {
+      return res.status(400).json({
+        message: "Commission has not been submitted for verification.",
+      });
+    }
+
+    request.platformCommissionStatus = "verified";
+    request.platformCommissionVerifiedAt = new Date();
+
+    await request.save();
+    await populateRequest(request);
+
+    return res.status(200).json({
+      message: "Platform commission verified successfully.",
+      request,
+    });
+  } catch (error) {
+    console.error("Verify commission error:", error);
+
+    return res.status(500).json({
+      message: "Failed to verify platform commission.",
+    });
+  }
+};
+
+// ================= LEGACY STATUS =================
+
+const updateServiceRequestStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        message: "Invalid request ID.",
+      });
+    }
+
+    if (status === "on_the_way") {
+      req.body = {};
+      return startJourney(req, res);
+    }
+
+    if (status === "completed") {
+      return res.status(400).json({
+        message:
+          "Use the complete-service endpoint after arrival and starting service.",
+      });
+    }
+
+    return res.status(400).json({
+      message: "Invalid status update.",
     });
   } catch (error) {
     console.error("Update service request status error:", error);
@@ -605,31 +1347,7 @@ const updateServiceRequestStatus = async (req, res) => {
   }
 };
 
-// CUSTOMER: View own service requests
-const getMyServiceRequests = async (req, res) => {
-  try {
-    const requests = await ServiceRequest.find({
-      customer: req.user._id,
-    })
-      .populate({
-        path: "assignedProvider",
-        populate: [
-          { path: "user", select: "name email phone" },
-          { path: "service", select: "name slug" },
-        ],
-      })
-      .sort({ createdAt: -1 });
-
-    return res.status(200).json({ requests });
-  } catch (error) {
-    console.error("Get customer requests error:", error);
-
-    return res.status(500).json({
-      message: "Failed to load your service requests.",
-    });
-  }
-};
-
+// ================= EXPORTS =================
 
 module.exports = {
   createServiceRequest,
@@ -641,4 +1359,13 @@ module.exports = {
   respondToServiceRequest,
   updateServiceRequestStatus,
   getMyServiceRequests,
+  startJourney,
+  addJourneyLocation,
+  arriveAtLocation,
+  startServiceWork,
+  completeServiceWork,
+  selectCashPayment,
+  confirmCashReceived,
+  submitPlatformCommission,
+  verifyPlatformCommission,
 };

@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../Dashboard.css";
@@ -7,7 +6,6 @@ import api from "../services/api";
 function CustomerDashboard() {
   const navigate = useNavigate();
 
-  // Logged-in customer information
   const [user] = useState(() => {
     try {
       return JSON.parse(sessionStorage.getItem("nearlink_user") || "{}");
@@ -25,7 +23,7 @@ function CustomerDashboard() {
   const [loadingServiceRequests, setLoadingServiceRequests] = useState(true);
   const [serviceRequestError, setServiceRequestError] = useState("");
 
-  // Fetch customer bookings
+  // Fetch bookings
   useEffect(() => {
     const fetchBookings = async () => {
       try {
@@ -46,8 +44,7 @@ function CustomerDashboard() {
     fetchBookings();
   }, []);
 
-  // Fetch customer's System Service Requests
-  // Refresh every 10 seconds to show provider acceptance automatically.
+  // Fetch service requests
   useEffect(() => {
     let isMounted = true;
 
@@ -58,6 +55,7 @@ function CustomerDashboard() {
         }
 
         const response = await api.get("/service-requests/my");
+
         const requests = Array.isArray(response.data)
           ? response.data
           : response.data.requests || [];
@@ -107,6 +105,7 @@ function CustomerDashboard() {
     [bookings]
   );
 
+  // Active service requests
   const activeServiceRequests = useMemo(
     () =>
       serviceRequests.filter((request) =>
@@ -121,6 +120,7 @@ function CustomerDashboard() {
     [serviceRequests]
   );
 
+  // Completed service requests
   const completedServiceRequests = useMemo(
     () =>
       serviceRequests.filter(
@@ -138,7 +138,6 @@ function CustomerDashboard() {
   const totalRequestCount =
     bookings.length + serviceRequests.length;
 
-
   // Filter bookings
   const visibleBookings = useMemo(() => {
     if (filter === "active") return activeBookings;
@@ -146,25 +145,22 @@ function CustomerDashboard() {
     return bookings;
   }, [bookings, filter, activeBookings, completedBookings]);
 
-  // Total booking value
+  // Booking value
   const totalValue = bookings.reduce(
     (total, booking) => total + (Number(booking.price) || 0),
     0
   );
 
-  // Provider name
   const getProviderName = (booking) =>
     booking.provider?.user?.name ||
     booking.provider?.name ||
     "Provider";
 
-  // Service name
   const getServiceName = (booking) =>
     booking.service?.name ||
     booking.service?.title ||
     "Service";
 
-  // Booking status labels
   const getStatusLabel = (status) => {
     const labels = {
       pending: "Requested",
@@ -177,28 +173,19 @@ function CustomerDashboard() {
     return labels[status] || status || "Unknown";
   };
 
-  // System Service Request status labels for customer
-
-const getServiceRequestStatus = (request) => {
-  const labels = {
-    pending: "Finding a provider",
-    reviewing: "Finding a provider",
-    assigned: "Provider assigned - Waiting for response",
-    accepted: "Provider accepted",
-    on_the_way: "Provider on the way",
-    completed: "Completed",
-    cancelled: "Cancelled",
+  const getServiceRequestStatus = (request) => {
+    const journey = request.journey || {};
+    // Prefer persisted journey timestamps in case status and timeline were briefly out of sync.
+    if (journey.serviceCompletedAt || request.status === "completed") return "Service completed";
+    if (journey.serviceStartedAt) return "Service in progress";
+    if (journey.arrivedAt) return "Provider arrived";
+    if (journey.startedAt || request.status === "on_the_way") return "Provider on the way";
+    const labels = { pending: "Finding provider", reviewing: "Finding provider", assigned: "Provider assigned", accepted: "Provider accepted", cancelled: "Cancelled" };
+    return labels[request.status] || "Unknown";
   };
 
-  return labels[request.status] || "Unknown";
-};
-
-
-  // Provider name for accepted System Service Request
   const getAssignedProviderName = (request) => {
-    if (request.status === "cancelled") {
-      return "—";
-    }
+    if (request.status === "cancelled") return "—";
 
     const providerName =
       request.assignedProvider?.user?.name ||
@@ -207,7 +194,6 @@ const getServiceRequestStatus = (request) => {
     return providerName || "Finding a provider";
   };
 
-  // Payment method labels
   const getPaymentLabel = (method) => {
     const labels = {
       cash: "Cash",
@@ -218,7 +204,28 @@ const getServiceRequestStatus = (request) => {
     return labels[method] || method || "Not specified";
   };
 
-  // Format date
+  const getBillStatusLabel = (request) => {
+    const status = request.billing?.billStatus;
+
+    if (status === "paid") return "Paid";
+
+    if (status === "pending_customer_confirmation") {
+      return "Payment pending";
+    }
+
+    if (status === "pending_cash_confirmation") {
+      return "Cash awaiting confirmation";
+    }
+
+    if (status === "not_calculated") {
+      return "Bill not generated";
+    }
+
+    return status
+      ? status.replaceAll("_", " ")
+      : "Bill not generated";
+  };
+
   const formatDate = (date) => {
     if (!date) return "Date not set";
 
@@ -228,19 +235,44 @@ const getServiceRequestStatus = (request) => {
     });
   };
 
+  const formatAmount = (amount) =>
+    Number(amount || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+  const isBillGenerated = (request) => {
+    const status = request.billing?.billStatus;
+
+    return (
+      status &&
+      status !== "not_calculated"
+    );
+  };
+
+  const isBillPaid = (request) =>
+    request.billing?.billStatus === "paid";
+
+  const viewBill = (request) => {
+    navigate(`/service-request-payment/${request._id}`);
+  };
+
   // Logout
   const handleLogout = () => {
     sessionStorage.removeItem("nearlink_token");
     sessionStorage.removeItem("nearlink_user");
+    localStorage.removeItem("nearlink_token");
+    localStorage.removeItem("nearlink_user");
+
     navigate("/login");
   };
 
-  // Open chat
+  // Chat
   const openChat = (booking) => {
     navigate(`/chat?booking=${booking._id}`);
   };
 
-  // Open review
+  // Review
   const openReview = (booking) => {
     navigate(`/write-review?booking=${booking._id}`);
   };
@@ -258,9 +290,7 @@ const getServiceRequestStatus = (request) => {
           <Link to="/">Home</Link>
           <Link to="/categories">Find services</Link>
           <Link to="/customer-dashboard">Customer</Link>
-          <Link to="/login?role=admin">Admin</Link>
 
-          {/* Customer profile image or initial */}
           {user.profileImage ? (
             <img
               src={`http://localhost:5000${user.profileImage}`}
@@ -282,27 +312,26 @@ const getServiceRequestStatus = (request) => {
       <main className="dash-layout">
         {/* Sidebar */}
         <aside className="dash-sidebar">
-          <a className="active" href="#my-bookings">My bookings</a>
+          <a className="active" href="#my-bookings">
+            My bookings
+          </a>
           <a href="#active-bookings">Active bookings</a>
           <a href="#completed-bookings">Completed bookings</a>
           <a href="#system-service-requests">My service requests</a>
           <a href="#payment-history">Payment history</a>
-          <a href="#my-reviews">My reviews</a>
+          {/* <a href="#my-reviews">My reviews</a> */}
           <a href="#saved-providers">Saved providers</a>
-          <a href="#report-support">Report / support</a>
-          <Link to="/chat">Messages</Link>
+          {/* <a href="#report-support">Report / support</a> */}
+          {/*<Link to="/chat">Messages</Link>*/}
         </aside>
 
-        {/* Main content */}
+        {/* Main */}
         <section className="dash-content">
-
           {/* Welcome */}
           <div className="customer-welcome">
             <div>
               <h1>Welcome back, {user.name || "Customer"}!</h1>
-              <p>
-                Manage your bookings, payments and reviews in one place.
-              </p>
+              <p>Manage your bookings and service requests.</p>
             </div>
 
             <div className="action-row">
@@ -317,6 +346,12 @@ const getServiceRequestStatus = (request) => {
           </div>
 
           {error && <p className="dashboard-error">{error}</p>}
+
+          {serviceRequestError && (
+            <p className="dashboard-error">
+              {serviceRequestError}
+            </p>
+          )}
 
           {/* Stats */}
           <div className="stat-grid">
@@ -336,14 +371,13 @@ const getServiceRequestStatus = (request) => {
             </div>
           </div>
 
-          {/* Total booking value */}
+          {/* Booking value */}
           <div className="dash-card">
             <span className="muted-text">Total booking value</span>
-
             <h2>₹{totalValue.toLocaleString("en-IN")}</h2>
 
             <p className="muted-text">
-              This is the total value of your bookings, not confirmed payments.
+              Total value of your bookings.
             </p>
           </div>
 
@@ -353,26 +387,15 @@ const getServiceRequestStatus = (request) => {
               <h2>My bookings</h2>
 
               <div className="filter-buttons">
-                <button
-                  className={filter === "all" ? "selected" : ""}
-                  onClick={() => setFilter("all")}
-                >
-                  All
-                </button>
-
-                <button
-                  className={filter === "active" ? "selected" : ""}
-                  onClick={() => setFilter("active")}
-                >
-                  Active
-                </button>
-
-                <button
-                  className={filter === "completed" ? "selected" : ""}
-                  onClick={() => setFilter("completed")}
-                >
-                  Completed
-                </button>
+                {["all", "active", "completed"].map((item) => (
+                  <button
+                    key={item}
+                    className={filter === item ? "selected" : ""}
+                    onClick={() => setFilter(item)}
+                  >
+                    {item.charAt(0).toUpperCase() + item.slice(1)}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -396,15 +419,15 @@ const getServiceRequestStatus = (request) => {
                     {visibleBookings.map((booking) => (
                       <tr key={booking._id}>
                         <td>{booking._id.slice(-6).toUpperCase()}</td>
-
                         <td>{getServiceName(booking)}</td>
-
                         <td>{getProviderName(booking)}</td>
 
                         <td>
                           <span
                             className={`status-pill ${
-                              ["pending", "accepted"].includes(booking.status)
+                              ["pending", "accepted"].includes(
+                                booking.status
+                              )
                                 ? "warning"
                                 : ""
                             }`}
@@ -447,7 +470,7 @@ const getServiceRequestStatus = (request) => {
             )}
           </div>
 
-          {/* System service requests */}
+          {/* Service requests - compact design */}
           <div className="dash-card" id="system-service-requests">
             <div className="provider-heading">
               <h2>My Service Requests</h2>
@@ -459,7 +482,7 @@ const getServiceRequestStatus = (request) => {
 
             {loadingServiceRequests ? (
               <p className="empty-state">
-                Loading your service requests...
+                Loading service requests...
               </p>
             ) : serviceRequestError ? (
               <p className="dashboard-error">
@@ -467,58 +490,126 @@ const getServiceRequestStatus = (request) => {
               </p>
             ) : serviceRequests.length === 0 ? (
               <p className="empty-state">
-                You have not submitted any system service requests yet.
+                You haven't submitted any service requests.
               </p>
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Request ID</th>
-                      <th>Service</th>
-                      <th>Preferred date</th>
+                      <th>Request</th>
                       <th>Provider</th>
-                      <th>Status</th>
+                      <th>Service status</th>
+                      <th>Payment</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {serviceRequests.map((request) => (
-                      <tr key={request._id}>
-                        <td>
-                          {request._id.slice(-6).toUpperCase()}
-                        </td>
+                    {serviceRequests.map((request) => {
+                      const billing = request.billing || {};
+                      const billGenerated = isBillGenerated(request);
+                      const paid = isBillPaid(request);
 
-                        <td>
-                          <strong>{request.category}</strong>
-                          <small>{request.description}</small>
-                        </td>
+                      return (
+                        <tr key={request._id}>
+                          <td>
+                            <strong>{request.category}</strong>
+                            <br />
+                            <small>
+                              #{request._id.slice(-6).toUpperCase()}
+                            </small>
+                            <br />
+                            <small>
+                              {formatDate(request.scheduledDate)}
+                            </small>
+                          </td>
 
-                        <td>
-                          {request.scheduledDate
-                            ? new Date(request.scheduledDate).toLocaleString("en-IN")
-                            : "—"}
-                        </td>
+                          <td>{getAssignedProviderName(request)}</td>
 
-                        <td>
-                          {getAssignedProviderName(request)}
-                        </td>
+                          <td>
+                            <span
+                              className={`status-pill ${
+                                request.status === "completed"
+                                  ? ""
+                                  : "warning"
+                              }`}
+                            >
+                              {getServiceRequestStatus(request)}
+                            </span>
+                            {request.journey?.startedAt && request.status !== "cancelled" && (
+                              <div className="customer-journey-progress" style={{ marginTop: 6, fontSize: 11, lineHeight: 1.5 }}>
+                                <div>{request.journey.startedAt ? "✓ Journey started" : "Journey not started"}</div>
+                                <div>{request.journey.arrivedAt ? "✓ Provider arrived" : "Waiting for arrival"}</div>
+                                <div>{request.journey.serviceStartedAt ? "✓ Service started" : "Waiting for service start"}</div>
+                                <div>{request.journey.serviceCompletedAt ? "✓ Service completed" : "In progress"}</div>
+                              </div>
+                            )}
+                          </td>
 
-                        <td>
-                          <span
-                            className={`status-pill ${
-                              request.status === "accepted"
-                                ? ""
-                                : request.status === "cancelled"
-                                ? ""
-                                : "warning"
-                            }`}
-                          >
-                            {getServiceRequestStatus(request)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                          <td>
+                            {billGenerated ? (
+                              <>
+                                <strong>
+                                  ₹{formatAmount(billing.totalAmount)}
+                                </strong>
+                                <br />
+
+                                <span
+                                  className={`status-pill ${
+                                    paid ? "" : "warning"
+                                  }`}
+                                >
+                                  {getBillStatusLabel(request)}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="muted-text">
+                                Not generated
+                              </span>
+                            )}
+                          </td>
+
+                          <td>
+                            <div className="action-row">
+                              {billGenerated && (
+                                <button
+                                  className="outline-btn small-btn"
+                                  onClick={() => viewBill(request)}
+                                >
+                                  View bill
+                                </button>
+                              )}
+
+                              {request.status !== "completed" &&
+                                request.status !== "cancelled" && (
+                                  <button
+                                    className="outline-btn small-btn"
+                                    onClick={() =>
+                                      navigate(
+                                        `/matching-status/${request._id}`
+                                      )
+                                    }
+                                  >
+                                    Track
+                                  </button>
+                                )}
+
+                              <button
+                                className="outline-btn small-btn"
+                                onClick={() =>
+                                  navigate(
+                                    `/chat?serviceRequest=${request._id}`
+                                  )
+                                }
+                              >
+                                Chat
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -592,11 +683,8 @@ const getServiceRequestStatus = (request) => {
                   {completedBookings.map((booking) => (
                     <tr key={booking._id}>
                       <td>{booking._id.slice(-6).toUpperCase()}</td>
-
                       <td>{getServiceName(booking)}</td>
-
                       <td>{getProviderName(booking)}</td>
-
                       <td>{getPaymentLabel(booking.paymentMethod)}</td>
 
                       <td>
@@ -643,7 +731,7 @@ const getServiceRequestStatus = (request) => {
                         {booking.scheduledDate
                           ? new Date(
                               booking.scheduledDate
-                            ).toLocaleDateString()
+                            ).toLocaleDateString("en-IN")
                           : "—"}
                       </td>
 
@@ -695,8 +783,7 @@ const getServiceRequestStatus = (request) => {
             </div>
 
             <p className="empty-state">
-              You haven't saved any providers yet. Saved-provider functionality
-              will be added with its backend API.
+              You haven't saved any providers yet.
             </p>
           </div>
 
@@ -712,11 +799,9 @@ const getServiceRequestStatus = (request) => {
               Open messages
             </Link>
           </div>
-
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="chat-footer">
         <strong>Nearlink · Trusted local services</strong>
         <span>About · Contact · Privacy Policy · Terms</span>

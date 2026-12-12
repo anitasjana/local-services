@@ -51,6 +51,10 @@ function AdminContent() {
   const [checkedTasks, setCheckedTasks] = useState([]);
 
   const [systemRequests, setSystemRequests] = useState([]);
+  const [pendingPayouts, setPendingPayouts] = useState([]);
+  const [payoutUpis, setPayoutUpis] = useState({});
+  const [payoutReferences, setPayoutReferences] = useState({});
+  const [loadingPayouts, setLoadingPayouts] = useState(true);
   const [loadingSystemRequests, setLoadingSystemRequests] = useState(true);
   const [systemRequestError, setSystemRequestError] = useState("");
 
@@ -112,6 +116,130 @@ function AdminContent() {
       }
     }
   }, []);
+
+  const handleDemoProviderPayout = async (request) => {
+    const amount = Number(request.billing?.providerAmount || 0);
+    if (amount <= 0) {
+      setSystemRequestError("Provider payout amount is invalid.");
+      return;
+    }
+    if (!window.confirm(`Simulate a payout of ₹${amount.toFixed(2)}? This is DEMO ONLY. No money will be transferred.`)) return;
+    try {
+      setProcessingId(request._id);
+      setSystemRequestError("");
+      setSuccess("");
+      const response = await api.post(`/payments/service-request/${request._id}/provider-payout/demo`);
+      setSuccess(response.data.message || "Demo payout recorded. No actual transfer was made.");
+      await Promise.all([fetchPendingPayouts(), fetchSystemRequests()]);
+    } catch (err) {
+      setSystemRequestError(err.response?.data?.message || "Unable to record demo payout.");
+    } finally {
+      setProcessingId("");
+    }
+  };
+
+  const handleProviderPayout = async (request) => {
+    const upiId = String(payoutUpis[request._id] || request.assignedProvider?.payoutUpiId || request.providerPayoutUpiId || "").trim();
+    if (!upiId) {
+      setSystemRequestError("Enter the provider's UPI ID before initiating payout.");
+      return;
+    }
+    const amount = Number(request.billing?.providerAmount || 0);
+    if (amount <= 0) {
+      setSystemRequestError("Provider payout amount is invalid.");
+      return;
+    }
+    if (!window.confirm(`Initiate RazorpayX Test Mode payout of ₹${amount.toFixed(2)} to ${upiId}?`)) return;
+    try {
+      setProcessingId(request._id);
+      setSystemRequestError("");
+      setSuccess("");
+      const response = await api.post(`/payments/service-request/${request._id}/provider-payout/initiate`, { upiId });
+      setSuccess(response.data.message || "Payout request sent to RazorpayX.");
+      await Promise.all([fetchPendingPayouts(), fetchSystemRequests()]);
+    } catch (err) {
+      console.error("Provider payout initiation error:", err);
+      setSystemRequestError(err.response?.data?.message || "Unable to initiate RazorpayX payout.");
+      await fetchPendingPayouts();
+    } finally {
+      setProcessingId("");
+    }
+  };
+
+  const handleSaveProviderUpi = async (request) => {
+    const upiId = String(payoutUpis[request._id] ?? request.assignedProvider?.payoutUpiId ?? request.providerPayoutUpiId ?? "").trim();
+    const profileId = request.assignedProvider?._id;
+    if (!profileId) { setSystemRequestError("Assigned provider profile is unavailable."); return; }
+    if (!/^[\w.\-]{2,}@[\w]{2,}$/.test(upiId)) { setSystemRequestError("Enter a valid provider UPI ID first."); return; }
+    try {
+      setProcessingId(request._id); setSystemRequestError(""); setSuccess("");
+      const response = await api.patch(`/providers/admin/${profileId}/payout-upi`, { payoutUpiId: upiId });
+      setSuccess(response.data.message || "Provider UPI ID saved.");
+      setPayoutUpis((prev) => ({ ...prev, [request._id]: upiId }));
+      await Promise.all([fetchPendingPayouts(), fetchSystemRequests()]);
+    } catch (err) {
+      setSystemRequestError(err.response?.data?.message || "Unable to save provider UPI ID.");
+    } finally { setProcessingId(""); }
+  };
+
+  const handleManualProviderPayout = async (request) => {
+    const upiId = String(payoutUpis[request._id] || request.assignedProvider?.payoutUpiId || request.providerPayoutUpiId || "").trim();
+    const transferReference = String(payoutReferences[request._id] || "").trim();
+    const amount = Number(request.billing?.providerAmount || 0);
+    if (!upiId) { setSystemRequestError("Enter the provider's UPI ID."); return; }
+    if (!transferReference) { setSystemRequestError("Enter the UPI transaction reference after transferring the money."); return; }
+    if (amount <= 0) { setSystemRequestError("Provider payout amount is invalid."); return; }
+    if (!window.confirm(`Confirm that you transferred ₹${amount.toFixed(2)} to ${upiId}? This will mark the provider as PAID.`)) return;
+    try {
+      setProcessingId(request._id); setSystemRequestError(""); setSuccess("");
+      const response = await api.post(`/payments/service-request/${request._id}/provider-payout/manual-confirm`, { upiId, transferReference });
+      setSuccess(response.data.message || "Manual provider transfer recorded.");
+      setPayoutReferences((prev) => ({ ...prev, [request._id]: "" }));
+      await Promise.all([fetchPendingPayouts(), fetchSystemRequests()]);
+    } catch (err) {
+      console.error("Manual provider payout confirmation error:", err);
+      setSystemRequestError(err.response?.data?.message || "Could not record manual provider payout.");
+    } finally { setProcessingId(""); }
+  };
+
+  const handleSyncProviderPayout = async (request) => {
+    try {
+      setProcessingId(request._id);
+      setSystemRequestError("");
+      setSuccess("");
+      const response = await api.post(`/payments/service-request/${request._id}/provider-payout/sync`);
+      setSuccess(response.data.message || "Payout status synced.");
+      await Promise.all([fetchPendingPayouts(), fetchSystemRequests()]);
+    } catch (err) {
+      setSystemRequestError(err.response?.data?.message || "Unable to sync payout status.");
+    } finally {
+      setProcessingId("");
+    }
+  };
+
+  // Fetch provider payouts waiting for admin transfer
+const fetchPendingPayouts = useCallback(async (showLoading = false) => {
+  try {
+    if (showLoading) {
+      setLoadingPayouts(true);
+    }
+
+    const response = await api.get("/payments/provider-payouts");
+
+    setPendingPayouts(response.data.requests || []);
+  } catch (err) {
+    console.error("Pending payouts loading error:", err);
+
+    setSystemRequestError(
+      err.response?.data?.message ||
+        "Unable to load pending provider payouts."
+    );
+  } finally {
+    if (showLoading) {
+      setLoadingPayouts(false);
+    }
+  }
+}, []);
 
   // Find eligible providers for a request
   const handleFindProviders = async (requestId) => {
@@ -249,9 +377,11 @@ function AdminContent() {
     fetchAdminStats();
     fetchBookingStats();
     fetchSystemRequests(true);
+    fetchPendingPayouts(true);
 
     const intervalId = setInterval(() => {
       fetchSystemRequests(false);
+      fetchPendingPayouts(false);
     }, 10000);
 
     return () => clearInterval(intervalId);
@@ -261,6 +391,7 @@ function AdminContent() {
     fetchAdminStats,
     fetchBookingStats,
     fetchSystemRequests,
+    fetchPendingPayouts,
   ]);
 
   // Approve or reject provider
@@ -509,6 +640,42 @@ function AdminContent() {
     return "Not assigned";
   };
 
+  // Verify provider platform commission payment
+  const handleVerifyCommission = async (requestId) => {
+    const confirmVerify = window.confirm(
+      "Have you verified the provider's UPI transaction? Confirm commission payment?"
+    );
+
+    if (!confirmVerify) return;
+
+    try {
+      setProcessingId(requestId);
+      setSystemRequestError("");
+      setSuccess("");
+
+      const response = await api.patch(
+        `/service-requests/${requestId}/payment/commission-verify`,
+        {}
+      );
+
+      setSuccess(
+        response.data.message ||
+          "Platform commission verified successfully."
+      );
+
+      await fetchSystemRequests();
+    } catch (err) {
+      console.error("Commission verification error:", err);
+
+      setSystemRequestError(
+        err.response?.data?.message ||
+          "Unable to verify commission payment."
+      );
+    } finally {
+      setProcessingId("");
+    }
+  };
+
   return (
     <main className="admin-content">
       {/* Page heading */}
@@ -694,9 +861,13 @@ function AdminContent() {
                   <th>Preferred Date</th>
                   <th>Address</th>
                   <th>Payment</th>
+                  <th>Platform Commission</th>
+                  <th>Provider Payout</th>
                   <th>Status</th>
                   <th>Provider</th>
                   <th>Action</th>
+                  {/* <th>Platform Commission</th>
+                  <th>Provider Payout</th> */}
                 </tr>
               </thead>
 
@@ -704,6 +875,7 @@ function AdminContent() {
                 {systemRequests.map((request) => (
                   <Fragment key={request._id}>
                     <tr>
+                      {/* Customer */}
                       <td>
                         <strong>
                           {request.customer?.name || "Unknown"}
@@ -712,64 +884,319 @@ function AdminContent() {
                         <small>{request.phone}</small>
                       </td>
 
+                      {/* Service / Problem */}
                       <td>
                         <strong>{request.category}</strong>
                         <small>{request.description}</small>
                       </td>
 
+                      {/* Preferred Date */}
                       <td>
                         {request.scheduledDate
                           ? new Date(request.scheduledDate).toLocaleString("en-IN")
                           : "—"}
                       </td>
 
+                      {/* Address */}
                       <td>{request.address}</td>
 
+                      {/* Payment Details */}
                       <td>
-                        {request.paymentMethod === "online" ? "Online" : "Cash"}
+                        <div>
+                          <strong>
+                            {request.paymentMethod === "online"
+                              ? "Online"
+                              : "Cash"}
+                          </strong>
+
+                          <br />
+
+                          {request.billing?.billStatus === "paid" ? (
+                            <span className="status-pill">
+                              CUSTOMER PAID
+                            </span>
+                          ) : request.billing?.billStatus ===
+                            "pending_customer_confirmation" ? (
+                            <span className="status-pill warning">
+                              PAYMENT PENDING
+                            </span>
+                          ) : request.billing?.billStatus ===
+                            "pending_cash_confirmation" ? (
+                            <span className="status-pill warning">
+                              CASH CONFIRMATION PENDING
+                            </span>
+                          ) : (
+                            <span className="status-pill warning">
+                              NOT GENERATED
+                            </span>
+                          )}
+
+                          {request.billing?.totalAmount != null && (
+                            <div>
+                              <strong>
+                                ₹
+                                {Number(
+                                  request.billing.totalAmount
+                                ).toFixed(2)}
+                              </strong>
+                            </div>
+                          )}
+                        </div>
                       </td>
 
+                      {/* Platform Commission */}
                       <td>
-                        <span
-                          className={`admin-request-status ${request.status}`}
-                        >
-                          {getRequestStatusLabel(request.status)}
-                        </span>
+                        <div>
+                          <strong>
+                            ₹
+                            {Number(
+                              request.billing?.commissionAmount || 0
+                            ).toFixed(2)}
+                          </strong>
+
+                          <br />
+
+                          {request.paymentMethod === "cash" &&
+                          request.billing?.billStatus === "paid" ? (
+                            <>
+                              {request.platformCommissionStatus ===
+                                "pending" && (
+                                <span className="status-pill warning">
+                                  DUE FROM PROVIDER
+                                </span>
+                              )}
+
+                              {request.platformCommissionStatus ===
+                                "submitted" && (
+                                <span className="status-pill warning">
+                                  SUBMITTED · VERIFY
+                                </span>
+                              )}
+
+                              {request.platformCommissionStatus ===
+                                "verified" && (
+                                <span className="status-pill">
+                                  VERIFIED
+                                </span>
+                              )}
+                            </>
+                          ) : request.paymentMethod === "online" &&
+                            request.billing?.billStatus === "paid" ? (
+                            <span className="status-pill">
+                              PLATFORM COMMISSION RETAINED
+                            </span>
+                          ) : (
+                            <span className="status-pill warning">
+                              NOT DUE
+                            </span>
+                          )}
+
+                          {request.platformCommissionReference && (
+                            <small>
+                              Ref: {request.platformCommissionReference}
+                            </small>
+                          )}
+                        </div>
                       </td>
 
-                      <td>{getRequestProviderName(request)}</td>
-
+                                            {/* Provider Payout */}
                       <td>
-                        {["pending", "reviewing"].includes(request.status) ? (
-                          <button
-                            className="admin-approve-btn"
-                            disabled={
-                              loadingMatches ||
-                              processingId === request._id
-                            }
-                            onClick={() => handleFindProviders(request._id)}
-                          >
-                            Find Providers
-                          </button>
-                        ) : request.status === "assigned" ? (
-                          <span>Waiting for provider</span>
-                        ) : request.status === "accepted" ? (
-                          <span>Accepted</span>
-                        ) : request.status === "on_the_way" ? (
-                          <span>Job in progress</span>
-                        ) : request.status === "completed" ? (
-                          <span>Job completed</span>
-                        ) : request.status === "cancelled" ? (
-                          <span>Cancelled</span>
+                        {request.paymentMethod === "online" &&
+                        request.billing?.billStatus === "paid" ? (
+                          <>
+                            {request.providerPayoutStatus ===
+                            "settled" ? (
+                              <span className="status-pill">
+                                PAID · SETTLED
+                              </span>
+                            ) : ["pending", "queued", "processing"].includes(request.providerPayoutStatus) ? (
+                              <span className="status-pill warning">
+                                {request.providerPayoutStatus === "queued" ? "PAYOUT QUEUED" : request.providerPayoutStatus === "processing" ? "PAYOUT PROCESSING" : "PROVIDER DUE"}
+                              </span>
+                            ) : ["failed", "reversed"].includes(request.providerPayoutStatus) ? (
+                              <span className="status-pill warning">PAYOUT {request.providerPayoutStatus.toUpperCase()}</span>
+                            ) : (
+                              <span className="status-pill">NOT DUE</span>
+                            )}
+
+                            {request.providerPayoutReference && (
+                              <small>
+                                UTR: {request.providerPayoutReference}
+                              </small>
+                            )}
+
+                            {request.providerPaidAt && (
+                              <small>
+                                Paid:{" "}
+                                {new Date(
+                                  request.providerPaidAt
+                                ).toLocaleDateString("en-IN")}
+                              </small>
+                            )}
+                            {request.providerPayoutStatus !== "settled" && Number(request.billing?.providerAmount || 0) > 0 && (
+                              <div className="admin-verification-actions" style={{ display: "grid", gap: 6, marginTop: 8 }}>
+                                <input
+                                  type="text"
+                                  aria-label={`Provider UPI ID for request ${request._id}`}
+                                  placeholder="Provider UPI ID (e.g. name@upi)"
+                                  value={payoutUpis[request._id] ?? request.assignedProvider?.payoutUpiId ?? request.providerPayoutUpiId ?? ""}
+                                  onChange={(e) => setPayoutUpis((prev) => ({ ...prev, [request._id]: e.target.value }))}
+                                  style={{ minWidth: 150, padding: "7px", border: "1px solid #ccd4df", borderRadius: 6 }}
+                                />
+                                <button className="admin-reject-btn" disabled={processingId === request._id} onClick={() => handleSaveProviderUpi(request)}>
+                                  {processingId === request._id ? "Saving..." : "Save UPI ID"}
+                                </button>
+                                {(["not_due", "pending", "failed", "reversed"].includes(request.providerPayoutStatus || "not_due")) && (
+                                  <button className="admin-approve-btn" disabled={processingId === request._id} onClick={() => handleDemoProviderPayout(request)}>
+                                    {processingId === request._id ? "Sending..." : (request.providerPayoutStatus === "failed" || request.providerPayoutStatus === "reversed" ? "Retry Demo Payout" : "Demo Pay Provider")}
+                                  </button>
+                                )}
+                                {request.providerRazorpayPayoutId && (
+                                  <button className="admin-reject-btn" disabled={processingId === request._id} onClick={() => handleSyncProviderPayout(request)}>
+                                    {processingId === request._id ? "Syncing..." : "Verify / Sync"}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <span>—</span>
                         )}
                       </td>
+
+                      {/* Request Status */}
+                      <td>
+                        <span
+                          className={`admin-request-status ${request.status}`}
+                        >
+                          {request.billing?.billStatus === "paid" &&
+                          request.paymentMethod === "cash" &&
+                          request.platformCommissionStatus === "pending"
+                            ? "Completed · Commission Due"
+
+                            : request.billing?.billStatus === "paid" &&
+                              request.paymentMethod === "cash" &&
+                              request.platformCommissionStatus === "submitted"
+                            ? "Commission Verification Pending"
+
+                            : request.billing?.billStatus === "paid" &&
+                              request.paymentMethod === "cash" &&
+                              request.platformCommissionStatus === "verified"
+                            ? "Completed · Commission Verified"
+
+                            : request.billing?.billStatus === "paid" &&
+                              request.paymentMethod === "online"
+                            ? "Completed · Paid"
+
+                            : request.status === "completed" &&
+                              request.billing?.billStatus ===
+                                "pending_customer_confirmation"
+                            ? "Completed · Payment Pending"
+
+                            : request.status === "completed" &&
+                              request.billing?.billStatus ===
+                                "pending_cash_confirmation"
+                            ? "Completed · Cash Confirmation Pending"
+
+                            : getRequestStatusLabel(request.status)}
+                        </span>
+                      </td>
+
+                      {/* Provider */}
+                      <td>
+                        {getRequestProviderName(request)}
+                      </td>
+
+                      {/* Admin Actions */}
+                      <td>
+                        <div className="admin-verification-actions">
+
+                          {/* Find Providers */}
+                          {["pending", "reviewing"].includes(
+                            request.status
+                          ) && (
+                            <button
+                              className="admin-approve-btn"
+                              disabled={
+                                loadingMatches ||
+                                processingId === request._id
+                              }
+                              onClick={() =>
+                                handleFindProviders(request._id)
+                              }
+                            >
+                              Find Providers
+                            </button>
+                          )}
+
+                          {/* Verify Cash Commission */}
+                          {request.platformCommissionStatus ===
+                            "submitted" && (
+                            <button
+                              className="admin-approve-btn"
+                              disabled={
+                                processingId === request._id
+                              }
+                              onClick={() =>
+                                handleVerifyCommission(request._id)
+                              }
+                            >
+                              {processingId === request._id
+                                ? "Verifying..."
+                                : "Verify Commission"}
+                            </button>
+                          )}
+
+                          {/* Commission Verified */}
+                          {request.platformCommissionStatus ===
+                            "verified" && (
+                            <span className="status-pill">
+                              Verified
+                            </span>
+                          )}
+
+                          {/* Other request statuses */}
+                          {request.status === "assigned" && (
+                            <span>Waiting for provider</span>
+                          )}
+
+                          {request.status === "accepted" && (
+                            <span>Accepted</span>
+                          )}
+
+                          {request.status === "on_the_way" && (
+                            <span>Job in progress</span>
+                          )}
+
+                          {request.status === "completed" &&
+                            request.platformCommissionStatus ===
+                              "pending" && (
+                            <span className="status-pill warning">
+                              Commission Due
+                            </span>
+                          )}
+
+                          {request.status === "completed" &&
+                            request.platformCommissionStatus !==
+                              "pending" &&
+                            request.platformCommissionStatus !==
+                              "submitted" &&
+                            request.platformCommissionStatus !==
+                              "verified" && (
+                            <span>Job completed</span>
+                          )}
+
+                          {request.status === "cancelled" && (
+                            <span>Cancelled</span>
+                          )}
+                        </div>
+                      </td>
                     </tr>
 
+                    {/* Matching Providers Expanded Row */}
                     {matchingRequestId === request._id && (
                       <tr>
-                        <td colSpan="8">
+                        <td colSpan="10">
                           <div className="admin-matching-providers">
                             <h3>
                               Matching providers for {request.category}
@@ -802,77 +1229,112 @@ function AdminContent() {
                                     </thead>
 
                                     <tbody>
-                                      {matchingProviders.map((provider) => (
-                                        <tr key={provider._id}>
-                                          <td>
-                                            <input
-                                              type="radio"
-                                              name={`provider-${request._id}`}
-                                              checked={
-                                                selectedProviders[request._id] ===
-                                                provider._id
-                                              }
-                                              onChange={() =>
-                                                setSelectedProviders((previous) => ({
-                                                  ...previous,
-                                                  [request._id]: provider._id,
-                                                }))
-                                              }
-                                            />
-                                          </td>
+                                      {matchingProviders.map(
+                                        (provider) => (
+                                          <tr key={provider._id}>
+                                            <td>
+                                              <input
+                                                type="radio"
+                                                name={`provider-${request._id}`}
+                                                checked={
+                                                  selectedProviders[
+                                                    request._id
+                                                  ] === provider._id
+                                                }
+                                                onChange={() =>
+                                                  setSelectedProviders(
+                                                    (previous) => ({
+                                                      ...previous,
+                                                      [request._id]:
+                                                        provider._id,
+                                                    })
+                                                  )
+                                                }
+                                              />
+                                            </td>
 
-                                          <td>
-                                            <strong>
-                                              {provider.user?.name || "Provider"}
-                                            </strong>
-                                            <small>
-                                              {provider.user?.email || ""}
-                                            </small>
-                                          </td>
+                                            <td>
+                                              <strong>
+                                                {provider.user?.name ||
+                                                  "Provider"}
+                                              </strong>
 
-                                          <td>
-                                            {provider.experience} years
-                                          </td>
+                                              <small>
+                                                {provider.user?.email ||
+                                                  ""}
+                                              </small>
+                                            </td>
 
-                                          <td>
-                                            {provider.location || "—"}
-                                          </td>
+                                            <td>
+                                              {provider.experience} years
+                                            </td>
 
-                                          <td>
-                                            ₹{provider.price ?? "—"}
-                                          </td>
-                                        </tr>
-                                      ))}
+                                            <td>
+                                              {provider.location || "—"}
+                                            </td>
+
+                                            <td>
+                                              ₹{provider.price ?? "—"}
+                                            </td>
+                                          </tr>
+                                        )
+                                      )}
                                     </tbody>
                                   </table>
                                 </div>
 
-                                <div className="admin-verification-actions">
-                                  <button
-                                    className="admin-approve-btn"
-                                    disabled={
-                                      !selectedProviders[request._id] ||
-                                      processingId === request._id
-                                    }
-                                    onClick={() =>
-                                      handleAssignProvider(request._id)
-                                    }
-                                  >
-                                    {processingId === request._id
-                                      ? "Assigning..."
-                                      : "Assign Provider"}
-                                  </button>
+                               <div className="admin-verification-actions">
 
-                                  <button
-                                    className="admin-reject-btn"
-                                    onClick={() => {
-                                      setMatchingRequestId("");
-                                      setMatchingProviders([]);
-                                    }}
-                                  >
-                                    Close
-                                  </button>
-                                </div>
+                                {/* Pay Provider Button */}
+                                {request.paymentMethod === "online" &&
+                                  request.billing?.billStatus === "paid" &&
+                                  request.providerPayoutStatus === "pending" && (
+                                    <button
+                                      className="admin-approve-btn"
+                                      disabled={processingId === request._id}
+                                      onClick={() => handleDemoProviderPayout(request)}
+                                    >
+                                      {processingId === request._id
+                                        ? "Processing..."
+                                        : "Demo Pay Provider"}
+                                    </button>
+                                  )}
+
+                                {/* Provider Payment Completed */}
+                                {request.providerPayoutMode === "demo" ? (
+                                  <span className="status-pill warning">
+                                    Demo payout recorded — not transferred
+                                  </span>
+                                ) : request.providerPayoutStatus === "settled" ? (
+                                  <span className="status-pill">
+                                    Provider Paid
+                                  </span>
+                                ) : null}
+
+                                <button
+                                  className="admin-approve-btn"
+                                  disabled={
+                                    !selectedProviders[request._id] ||
+                                    processingId === request._id
+                                  }
+                                  onClick={() => handleAssignProvider(request._id)}
+                                >
+                                  {processingId === request._id
+                                    ? "Assigning..."
+                                    : "Assign Provider"}
+                                </button>
+
+                                <button
+                                  className="admin-reject-btn"
+                                  onClick={() => {
+                                    setMatchingRequestId("");
+                                    setMatchingProviders([]);
+                                  }}
+                                >
+                                  Close
+                                </button>
+
+                              </div>
                               </>
                             )}
                           </div>
@@ -882,6 +1344,50 @@ function AdminContent() {
                   </Fragment>
                 ))}
               </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Provider Payouts */}
+      <section className="admin-system-requests">
+        <div className="admin-system-requests-header">
+          <div>
+            <h2>Provider Payouts</h2>
+            <p>Customer online payment is collected by Nearlink. Use Demo Payout for testing (no money moves), RazorpayX if activated, or transfer manually and confirm the transaction reference.</p>
+          </div>
+          <span className="admin-request-count">{pendingPayouts.length} Payouts</span>
+        </div>
+        {loadingPayouts ? <p className="admin-request-message">Loading provider payouts...</p> : pendingPayouts.length === 0 ? <p className="admin-request-message">No provider payouts waiting for action.</p> : (
+          <div className="admin-request-table-wrapper">
+            <table className="admin-request-table">
+              <thead><tr><th>Provider</th><th>Customer</th><th>Service</th><th>Customer Paid</th><th>Commission</th><th>Provider Payable</th><th>UPI ID</th><th>Payout Status</th><th>Action</th></tr></thead>
+              <tbody>{pendingPayouts.map((request) => {
+                const payoutStatus = request.providerPayoutStatus || "pending";
+                const activePayout = ["queued", "processing", "pending"].includes(payoutStatus) && request.providerRazorpayPayoutId;
+                const canPay = (["pending", "failed", "reversed"].includes(payoutStatus) && !activePayout) || (payoutStatus === "processing" && !request.providerRazorpayPayoutId);
+                return <tr key={request._id}>
+                  <td><strong>{request.assignedProvider?.user?.name || "Provider"}</strong><small>{request.assignedProvider?.user?.email || ""}</small><small>{request.assignedProvider?.user?.phone || ""}</small></td>
+                  <td><strong>{request.customer?.name || "Customer"}</strong><small>{request.customer?.email || ""}</small></td>
+                  <td><strong>{request.category}</strong><small>#{String(request._id).slice(-6).toUpperCase()}</small></td>
+                  <td>₹{Number(request.billing?.totalAmount || 0).toFixed(2)}</td>
+                  <td>₹{Number(request.billing?.commissionAmount || 0).toFixed(2)}</td>
+                  <td><strong>₹{Number(request.billing?.providerAmount || 0).toFixed(2)}</strong></td>
+                  <td><input aria-label="Provider UPI ID" type="text" placeholder="provider@upi" value={payoutUpis[request._id] ?? request.assignedProvider?.payoutUpiId ?? request.providerPayoutUpiId ?? ""} onChange={(e) => setPayoutUpis((prev) => ({ ...prev, [request._id]: e.target.value }))} style={{ minWidth: 145, padding: "8px", border: "1px solid #ccd4df", borderRadius: 6 }} /></td>
+                  <td><span className={`status-pill ${payoutStatus === "settled" ? "" : "warning"}`}>{request.providerPayoutMode === "demo" ? "DEMO — NOT TRANSFERRED" : payoutStatus === "settled" ? "PAID" : payoutStatus.toUpperCase()}</span>{request.providerRazorpayPayoutId && <small>{request.providerRazorpayPayoutId}</small>}{request.providerPayoutStatusDetails && <small>{request.providerPayoutStatusDetails}</small>}</td>
+                  <td><div className="admin-verification-actions" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {request.providerPayoutStatus !== "settled" && <button className="admin-approve-btn" disabled={processingId === request._id} onClick={() => handleSaveProviderUpi(request)}>{processingId === request._id ? "Saving..." : "Save UPI ID"}</button>}
+                    {canPay && <button className="admin-reject-btn" disabled={processingId === request._id} onClick={() => handleProviderPayout(request)}>{processingId === request._id ? "Sending..." : "RazorpayX Auto Payout"}</button>}
+                    {canPay && <button className="admin-approve-btn" disabled={processingId === request._id} onClick={() => handleDemoProviderPayout(request)}>{processingId === request._id ? "Saving..." : "Demo Payout (No Transfer)"}</button>}
+                    {request.providerRazorpayPayoutId && <button className="admin-reject-btn" disabled={processingId === request._id} onClick={() => handleSyncProviderPayout(request)}>{processingId === request._id ? "Syncing..." : "Verify / Sync"}</button>}
+                    {payoutStatus !== "settled" && Number(request.billing?.providerAmount || 0) > 0 && <div style={{ display: "grid", gap: 5, minWidth: 190 }}>
+                      <a href={`upi://pay?pa=${encodeURIComponent(payoutUpis[request._id] ?? request.assignedProvider?.payoutUpiId ?? request.providerPayoutUpiId ?? "")}&pn=${encodeURIComponent(request.assignedProvider?.user?.name || "Nearlink Provider")}&am=${Number(request.billing?.providerAmount || 0).toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Nearlink payout ${String(request._id).slice(-6)}`)}`} style={{ display: "inline-block", padding: "7px 10px", borderRadius: 6, background: "#eef4ff", textAlign: "center" }} onClick={(e) => { if (!(payoutUpis[request._id] ?? request.assignedProvider?.payoutUpiId ?? request.providerPayoutUpiId ?? "").trim()) { e.preventDefault(); setSystemRequestError("Enter provider UPI ID before opening UPI payment."); } }}>Open UPI payment</a>
+                      <input aria-label="UPI transfer reference" placeholder="UPI transaction ID / reference" value={payoutReferences[request._id] || ""} onChange={(e) => setPayoutReferences((prev) => ({ ...prev, [request._id]: e.target.value }))} style={{ padding: "7px", border: "1px solid #ccd4df", borderRadius: 6 }} />
+                      <button className="admin-approve-btn" disabled={processingId === request._id} onClick={() => handleManualProviderPayout(request)}>{processingId === request._id ? "Saving..." : "Confirm Manual Transfer"}</button>
+                    </div>}
+                  </div></td>
+                </tr>;
+              })}</tbody>
             </table>
           </div>
         )}
